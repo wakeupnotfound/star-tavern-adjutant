@@ -243,14 +243,16 @@ class TacticalSidebar(QFrame):
     poolAdjusted = Signal(str, int)
     collapseToggled = Signal(bool)
     interactiveToggled = Signal(bool)
+    dragMoved = Signal(int, int)
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("TacticalSidebar")
         self._collapsed = False
-        self._interactive = False
+        self._interactive = True
         self._locked_comp_id: Optional[str] = None
         self._pool_buttons: List[QPushButton] = []
+        self._drag_origin = None
 
         self.setFixedWidth(330)
         self._apply_style()
@@ -317,7 +319,7 @@ class TacticalSidebar(QFrame):
         header.addWidget(self.title_label)
         header.addStretch(1)
 
-        self.mode_badge = QLabel("穿透锁定")
+        self.mode_badge = QLabel("可点击")
         self.mode_badge.setStyleSheet(
             "font-size: 10px; padding: 2px 6px; border-radius: 4px; "
             "background-color: rgba(46, 204, 113, 45); color: #2ECC71; border: 1px solid #2ECC71;"
@@ -396,7 +398,7 @@ class TacticalSidebar(QFrame):
         scroll.setWidget(scroll_content)
         body_layout.addWidget(scroll, 1)
 
-        self.hotkey_footer = QLabel("Ctrl+Shift+H 显隐 · I 交互 · R 校准")
+        self.hotkey_footer = QLabel("点击按钮可用 · 拖顶栏移动 · Ctrl+Shift+H 显隐")
         self.hotkey_footer.setObjectName("MutedLabel")
         self.hotkey_footer.setAlignment(Qt.AlignCenter)
         body_layout.addWidget(self.hotkey_footer)
@@ -410,26 +412,57 @@ class TacticalSidebar(QFrame):
         self._collapsed = collapsed
         self.body_widget.setVisible(not collapsed)
         self.collapse_btn.setText("展开" if collapsed else "收起")
-        self.setFixedWidth(180 if collapsed else 330)
+        if collapsed:
+            self.setFixedWidth(190)
+            self.setFixedHeight(86)
+        else:
+            self.setFixedWidth(330)
+            self.setMinimumHeight(0)
+            self.setMaximumHeight(16777215)
         self.collapseToggled.emit(collapsed)
 
     def set_interactive_mode(self, interactive: bool) -> None:
         self._interactive = interactive
         if interactive:
-            self.mode_badge.setText("交互编辑")
+            self.mode_badge.setText("可点击")
             self.mode_badge.setStyleSheet(
                 "font-size: 10px; padding: 2px 6px; border-radius: 4px; "
-                "background-color: rgba(245, 197, 66, 45); color: #F5C542; border: 1px solid #F5C542;"
+                "background-color: rgba(46, 204, 113, 45); color: #2ECC71; border: 1px solid #2ECC71;"
             )
         else:
             self.mode_badge.setText("穿透锁定")
             self.mode_badge.setStyleSheet(
                 "font-size: 10px; padding: 2px 6px; border-radius: 4px; "
-                "background-color: rgba(46, 204, 113, 45); color: #2ECC71; border: 1px solid #2ECC71;"
+                "background-color: rgba(245, 197, 66, 45); color: #F5C542; border: 1px solid #F5C542;"
             )
         for btn in self._pool_buttons:
             btn.setEnabled(interactive)
         self._apply_style()
+
+    def mousePressEvent(self, event) -> None:  # type: ignore[override]
+        if self._interactive and event.button() == Qt.LeftButton and event.position().y() <= 46:
+            self._drag_origin = event.globalPosition().toPoint()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
+        if self._interactive and self._drag_origin is not None and (event.buttons() & Qt.LeftButton):
+            cur = event.globalPosition().toPoint()
+            delta = cur - self._drag_origin
+            self._drag_origin = cur
+            if delta.x() != 0 or delta.y() != 0:
+                self.dragMoved.emit(delta.x(), delta.y())
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # type: ignore[override]
+        if self._drag_origin is not None:
+            self._drag_origin = None
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
 
     @staticmethod
     def _clear_layout(layout: QVBoxLayout) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Optional, Set
 
@@ -155,7 +156,10 @@ class Win32WindowTracker(WindowTrackerBase):
             dpi_scale = 1.0
 
         fg_hwnd = user32.GetForegroundWindow()
-        is_focused = fg_hwnd == found_hwnd
+        fg_pid = wintypes.DWORD()
+        if fg_hwnd:
+            user32.GetWindowThreadProcessId(fg_hwnd, ctypes.byref(fg_pid))
+        is_focused = (fg_hwnd == found_hwnd) or (fg_pid.value == os.getpid())
 
         return WindowGeometry(
             left=int(pt.x),

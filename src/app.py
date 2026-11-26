@@ -399,73 +399,17 @@ def run_launcher(input_dir: Optional[Path] = None) -> int:
 
 
 def run_live() -> int:
-    from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
-    from src.overlay.hud_window import OverlayWindow
-    from src.overlay.win32_overlay import GlobalHotkeyManager
+    from src.overlay.launcher_window import AssistantRuntime
 
-    app = QApplication(sys.argv)
-    repo = GameDataRepository()
-    pipeline = VisionPipeline(repo, enable_ocr=True, smooth_window=2)
-    engine = GameAdvisorEngine(repo)
-    choice_advisor = ChoiceAdvisor(repo)
-    tracker = Win32WindowTracker()
-    capturer = WindowsScreenCapturer()
-    diff = FrameChangeDetector(threshold=4)
-    overlay = OverlayWindow()
-
-    def _force_rescan() -> None:
-        diff.reset()
-        pipeline.smoother.reset()
-
-    overlay.compLockRequested.connect(
-        lambda cid: engine.lock_comp(None if engine.locked_comp_id == cid else cid)
-    )
-    overlay.poolAdjustRequested.connect(engine.manual_adjust_pool)
-
-    hotkeys = GlobalHotkeyManager(
-        callbacks={
-            "toggle_visible": overlay.toggle_visible,
-            "toggle_interactive": overlay.toggle_interactive_mode,
-            "force_recalibrate": _force_rescan,
-        }
-    )
-    hotkeys.start()
-
-    timer = QTimer()
-
-    def _tick() -> None:
-        geom = tracker.get_window_geometry()
-        overlay.sync_geometry(geom)
-        if not geom.is_valid or geom.is_minimized:
-            timer.setInterval(2000)
-            return
-
-        frame = capturer.capture_client_area(geom)
-        if frame is None or not diff.has_changed(frame):
-            return
-
-        vis = pipeline.process_frame(frame)
-        if vis.phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}:
-            timer.setInterval(333)
-        else:
-            timer.setInterval(1500)
-
-        state = _enrich_overlay_state(
-            engine.evaluate(vis.snapshot),
-            vis,
-            choice_advisor,
-            frame.shape[:2],
-        )
-        overlay.update_state(state, vision_result=vis)
-
-    timer.timeout.connect(_tick)
-    timer.start(1500)
+    app = QApplication.instance() or QApplication(sys.argv)
+    runtime = AssistantRuntime()
+    runtime.start()
     try:
         return app.exec()
     finally:
-        hotkeys.stop()
+        runtime.shutdown()
 
 
 def main(argv: Optional[List[str]] = None) -> int:

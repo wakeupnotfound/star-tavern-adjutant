@@ -63,6 +63,9 @@ class AssistantRuntime(QObject):
     runningChanged = Signal(bool)
     statusUpdated = Signal(str)
     logMessage = Signal(str)
+    _hkToggleVisible = Signal()
+    _hkToggleInteractive = Signal()
+    _hkForceRecalibrate = Signal()
 
     def __init__(
         self,
@@ -91,14 +94,19 @@ class AssistantRuntime(QObject):
         )
         self.overlay.poolAdjustRequested.connect(self.engine.manual_adjust_pool)
 
+        # Marshal pynput background hotkey callbacks safely onto the Qt GUI thread.
+        self._hkToggleVisible.connect(self.toggle_overlay_visible, Qt.QueuedConnection)
+        self._hkToggleInteractive.connect(self.toggle_interactive_mode, Qt.QueuedConnection)
+        self._hkForceRecalibrate.connect(self.force_rescan, Qt.QueuedConnection)
+
         if enable_hotkeys is None:
             enable_hotkeys = os.environ.get("QT_QPA_PLATFORM", "").lower() != "offscreen"
         self._enable_hotkeys = enable_hotkeys
         self._hotkeys = GlobalHotkeyManager(
             callbacks={
-                "toggle_visible": self.toggle_overlay_visible,
-                "toggle_interactive": self.toggle_interactive_mode,
-                "force_recalibrate": self.force_rescan,
+                "toggle_visible": self._hkToggleVisible.emit,
+                "toggle_interactive": self._hkToggleInteractive.emit,
+                "force_recalibrate": self._hkForceRecalibrate.emit,
             }
         )
         self._timer = QTimer(self)
@@ -158,13 +166,14 @@ class AssistantRuntime(QObject):
 
     def toggle_interactive_mode(self) -> bool:
         interactive = self.overlay.toggle_interactive_mode()
-        self.logMessage.emit("已切换为交互编辑模式" if interactive else "已恢复鼠标穿透锁定模式")
+        self.logMessage.emit("侧栏已解锁为可点击状态" if interactive else "侧栏已切换为鼠标穿透锁定")
         return interactive
 
     def force_rescan(self) -> None:
         self.diff.reset()
         self.pipeline.smoother.reset()
-        self.logMessage.emit("已触发强制重识别与校准")
+        self.overlay.reset_sidebar_position()
+        self.logMessage.emit("已触发强制重识别与侧栏复位校准")
         if self._running and self._timer.isActive():
             self._tick()
 
@@ -378,7 +387,7 @@ class LauncherWindow(QMainWindow):
         self.toggle_vis_btn.setObjectName("SecondaryBtn")
         self.toggle_vis_btn.clicked.connect(self.runtime.toggle_overlay_visible)
 
-        self.toggle_int_btn = QPushButton("切换交互编辑模式")
+        self.toggle_int_btn = QPushButton("锁定 / 解锁侧栏点击")
         self.toggle_int_btn.setObjectName("SecondaryBtn")
         self.toggle_int_btn.clicked.connect(self.runtime.toggle_interactive_mode)
 

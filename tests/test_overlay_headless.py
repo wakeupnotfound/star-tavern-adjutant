@@ -45,22 +45,27 @@ def test_overlay_window_geometry_state_and_signals(qapp: QApplication) -> None:
     engine = GameAdvisorEngine(repo)
     overlay = OverlayWindow()
 
-    # Sync with valid focused geometry -> visible
+    # Sync with valid focused geometry -> visible (both click-through canvas and sidebar window)
     geom = WindowGeometry(left=0, top=0, width=2560, height=1440, dpi_scale=1.0, is_focused=True)
     overlay.sync_geometry(geom)
     assert overlay.isVisible() is True
+    assert overlay.sidebar_window is not None
+    assert overlay.sidebar_window.isVisible() is True
     assert overlay.width() == 2560
     assert overlay.height() == 1440
 
-    # Minimized or unfocused in click-through mode -> hidden
+    # Minimized or unfocused -> both hidden
     overlay.sync_geometry(geom.model_copy(update={"is_minimized": True}))
     assert overlay.isVisible() is False
+    assert overlay.sidebar_window.isVisible() is False
 
     overlay.sync_geometry(geom.model_copy(update={"is_focused": False}))
     assert overlay.isVisible() is False
+    assert overlay.sidebar_window.isVisible() is False
 
     overlay.sync_geometry(geom)
     assert overlay.isVisible() is True
+    assert overlay.sidebar_window.isVisible() is True
 
     # Populate state with live highlight_rects
     snapshot = BoardSnapshot(
@@ -90,10 +95,22 @@ def test_overlay_window_geometry_state_and_signals(qapp: QApplication) -> None:
     assert len(overlay.highlight_layer._highlights) == 1
     assert overlay.highlight_layer._highlights[0].level == HighlightLevel.GOLD
 
-    # Interactive mode toggle + signal emission
-    assert overlay.interactive_mode is False
+    # Directly clickable by default; clicking collapse button shrinks sidebar_window height
+    assert overlay.interactive_mode is True
+    assert "可点击" in overlay.sidebar.mode_badge.text()
+    expanded_h = overlay.sidebar_window.height()
+    overlay.sidebar.collapse_btn.click()
+    qapp.processEvents()
+    assert overlay.sidebar_window.height() <= 100
+    assert overlay.sidebar_window.height() < expanded_h
+    overlay.sidebar.collapse_btn.click()
+    qapp.processEvents()
+
+    # Interactive mode toggle: click-through lock <-> clickable
+    assert overlay.toggle_interactive_mode() is False
+    assert "穿透锁定" in overlay.sidebar.mode_badge.text()
     assert overlay.toggle_interactive_mode() is True
-    assert "交互编辑" in overlay.sidebar.mode_badge.text()
+    assert "可点击" in overlay.sidebar.mode_badge.text()
 
     locked_events: List[str] = []
     pool_events: List[tuple[str, int]] = []
@@ -105,14 +122,17 @@ def test_overlay_window_geometry_state_and_signals(qapp: QApplication) -> None:
     assert locked_events == ["comp_terran_bio"]
     assert pool_events == [("terran_marine_t4", +1)]
 
-    # Toggle visibility hotkey handler
+    # Toggle visibility hotkey handler hides and restores both windows
     assert overlay.toggle_visible() is False
     assert overlay.isVisible() is False
+    assert overlay.sidebar_window.isVisible() is False
     assert overlay.toggle_visible() is True
     assert overlay.isVisible() is True
+    assert overlay.sidebar_window.isVisible() is True
 
     # Non-Windows apply_win32_click_through returns False cleanly on macOS/Linux
     if os.name != "nt":
         assert apply_win32_click_through(int(overlay.winId()), True) is False
 
     overlay.close()
+    assert overlay.sidebar_window.isVisible() is False
