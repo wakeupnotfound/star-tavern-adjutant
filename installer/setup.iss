@@ -1,4 +1,4 @@
-; Inno Setup 6 script for StarTavern Adjutant (星际酒馆副官)
+﻿; Inno Setup 6 script for StarTavern Adjutant (星际酒馆副官)
 #define MyAppName "星际酒馆副官 (StarTavern Adjutant)"
 #define MyAppShortName "星际酒馆副官"
 #define MyAppVersion "0.1.0"

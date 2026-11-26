@@ -15,7 +15,14 @@ from src.capture.replay_capturer import ReplayImageCapturer
 from src.capture.win_capturer import WindowsScreenCapturer
 from src.core.config import GameDataRepository
 from src.core.models import GamePhase, HighlightLevel, OverlayState
-from src.core.platform import WindowGeometry, imread_unicode, imwrite_unicode
+from src.core.platform import (
+    WindowGeometry,
+    configure_utf8_stdio,
+    imread_unicode,
+    imwrite_unicode,
+)
+
+configure_utf8_stdio()
 from src.detector.win_tracker import MockWindowTracker, Win32WindowTracker
 from src.engine.choice_advisor import ChoiceAdvisor
 from src.engine.coordinator import GameAdvisorEngine

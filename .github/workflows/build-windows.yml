@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -36,9 +40,10 @@ jobs:
           pytest -v
 
       - name: Build Windows EXE via PyInstaller
+        shell: pwsh
         run: |
           pyinstaller --clean --noconfirm installer/build.spec
-          xcopy /E /I /Y data dist\StarTavernAdjutant\data
+          Copy-Item -Path "data" -Destination "dist\StarTavernAdjutant\data" -Recurse -Force
 
       - name: Package portable ZIP
         shell: pwsh

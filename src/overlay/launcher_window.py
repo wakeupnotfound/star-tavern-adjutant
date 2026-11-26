@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -68,6 +69,7 @@ class AssistantRuntime(QObject):
         repo: Optional[GameDataRepository] = None,
         tracker: Optional[WindowTrackerBase] = None,
         capturer: Optional[ScreenCapturerBase] = None,
+        enable_hotkeys: Optional[bool] = None,
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(parent)
@@ -89,6 +91,9 @@ class AssistantRuntime(QObject):
         )
         self.overlay.poolAdjustRequested.connect(self.engine.manual_adjust_pool)
 
+        if enable_hotkeys is None:
+            enable_hotkeys = os.environ.get("QT_QPA_PLATFORM", "").lower() != "offscreen"
+        self._enable_hotkeys = enable_hotkeys
         self._hotkeys = GlobalHotkeyManager(
             callbacks={
                 "toggle_visible": self.toggle_overlay_visible,
@@ -113,12 +118,13 @@ class AssistantRuntime(QObject):
         self._last_phase = None
         self.diff.reset()
         self.pipeline.smoother.reset()
-        self._hotkeys.start()
+        if self._enable_hotkeys:
+            self._hotkeys.start()
         self.runningChanged.emit(True)
 
-        if sys.platform != "win32" and isinstance(self.tracker, MockWindowTracker) and not self.tracker.is_game_running():
-            self.statusUpdated.emit("已启动（非 Windows 实时采屏不可用）")
-            self.logMessage.emit("已启动副官（当前在 macOS/非 Windows 环境，可点击「离线截图预览」体验实机覆盖效果）")
+        if isinstance(self.tracker, MockWindowTracker) and not self.tracker.is_game_running():
+            self.statusUpdated.emit("已启动（等待《星际争霸2》/ 离线预览可用）")
+            self.logMessage.emit("已启动副官（可点击「离线截图预览」体验实机覆盖效果）")
             return True
 
         self._timer.start(1500)

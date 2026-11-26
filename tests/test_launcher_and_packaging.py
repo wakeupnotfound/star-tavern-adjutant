@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from src.core.config import resolve_data_dir
+from src.detector.win_tracker import MockWindowTracker
 from src.overlay.launcher_window import AssistantRuntime, LauncherWindow
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -25,7 +27,10 @@ def qapp() -> QApplication:
 
 
 def test_launcher_window_start_stop_button_and_actions(qapp: QApplication) -> None:
-    runtime = AssistantRuntime()
+    runtime = AssistantRuntime(
+        tracker=MockWindowTracker(running=False),
+        enable_hotkeys=False,
+    )
     win = LauncherWindow(runtime=runtime)
     win.show()
     qapp.processEvents()
@@ -105,3 +110,15 @@ def test_windows_packaging_artifacts_exist() -> None:
     bat_text = (ROOT_DIR / "installer" / "build_windows.bat").read_text(encoding="utf-8")
     assert "UV_PYTHON_INSTALL_DIR" in bat_text
     assert "uv-x86_64-pc-windows-msvc.zip" in bat_text
+
+
+def test_validate_data_survives_cp1252_console() -> None:
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "cp1252"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT_DIR / "scripts" / "validate_data.py")],
+        env=env,
+        capture_output=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")

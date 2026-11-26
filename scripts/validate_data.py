@@ -10,7 +10,13 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from src.core.config import GameDataRepository
-from src.core.platform import normalized_to_pixel_rect, select_roi_profile
+from src.core.platform import (
+    configure_utf8_stdio,
+    normalized_to_pixel_rect,
+    select_roi_profile,
+)
+
+configure_utf8_stdio()
 
 TARGET_RESOLUTIONS = [
     (1920, 1080),

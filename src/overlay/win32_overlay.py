@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from typing import Callable, Dict, Optional
 
@@ -17,14 +18,25 @@ DEFAULT_HOTKEYS: Dict[str, str] = {
 
 
 def apply_win32_click_through(hwnd: int, click_through: bool) -> bool:
-    """Apply or remove WS_EX_TRANSPARENT on a Win32 HWND. Returns False off Windows."""
-    if sys.platform != "win32" or not hwnd:
+    """Apply or remove WS_EX_TRANSPARENT on a Win32 HWND. Returns False off Windows or offscreen."""
+    if (
+        sys.platform != "win32"
+        or not hwnd
+        or os.environ.get("QT_QPA_PLATFORM", "").lower() == "offscreen"
+    ):
         return False
 
     try:
         import ctypes
+        from ctypes import wintypes
 
         user32 = ctypes.windll.user32
+        hwnd_arg = wintypes.HWND(hwnd)
+        user32.IsWindow.argtypes = [wintypes.HWND]
+        user32.IsWindow.restype = wintypes.BOOL
+        if not user32.IsWindow(hwnd_arg):
+            return False
+
         gwl_exstyle = -20
         ws_ex_layered = 0x00080000
         ws_ex_transparent = 0x00000020
@@ -36,18 +48,33 @@ def apply_win32_click_through(hwnd: int, click_through: bool) -> bool:
 
         get_style = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
         set_style = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+        get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+        get_style.restype = ctypes.c_ssize_t
+        set_style.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+        set_style.restype = ctypes.c_ssize_t
 
-        style = int(get_style(hwnd, gwl_exstyle))
+        user32.SetWindowPos.argtypes = [
+            wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.UINT,
+        ]
+        user32.SetWindowPos.restype = wintypes.BOOL
+
+        style = int(get_style(hwnd_arg, gwl_exstyle))
         style |= ws_ex_layered | ws_ex_noactivate
         if click_through:
             style |= ws_ex_transparent
         else:
             style &= ~ws_ex_transparent
 
-        set_style(hwnd, gwl_exstyle, style)
+        set_style(hwnd_arg, gwl_exstyle, style)
         user32.SetWindowPos(
-            hwnd,
-            0,
+            hwnd_arg,
+            None,
             0,
             0,
             0,

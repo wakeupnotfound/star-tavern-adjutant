@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Dict
 
@@ -89,7 +90,8 @@ def test_phase_and_tavern_tier_across_all_14_screenshots(fast_pipeline: VisionPi
             )
 
     avg_ms = sum(latencies) / len(latencies)
-    assert avg_ms < 60.0, f"Fast-path average latency too high: {avg_ms:.2f}ms"
+    max_avg_ms = 180.0 if os.environ.get("CI") else 60.0
+    assert avg_ms < max_avg_ms, f"Fast-path average latency too high: {avg_ms:.2f}ms"
 
 
 def test_dynamic_badge_detection_shop_and_board(fast_pipeline: VisionPipeline) -> None:

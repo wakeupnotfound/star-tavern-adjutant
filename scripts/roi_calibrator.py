@@ -16,11 +16,14 @@ if str(ROOT_DIR) not in sys.path:
 
 from src.core.config import GameDataRepository
 from src.core.platform import (
+    configure_utf8_stdio,
     imread_unicode,
     imwrite_unicode,
     normalized_to_pixel_rect,
     select_roi_profile,
 )
+
+configure_utf8_stdio()
 
 
 def _draw_group(

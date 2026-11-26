@@ -16,9 +16,12 @@ class WindowsScreenCapturer(ScreenCapturerBase):
     def __init__(self) -> None:
         self._camera: Optional[Any] = None
         self._mss: Optional[Any] = None
-        self._init_backend()
+        self._initialized = False
 
     def _init_backend(self) -> None:
+        if self._initialized:
+            return
+        self._initialized = True
         if sys.platform != "win32":
             return
         try:
@@ -39,6 +42,7 @@ class WindowsScreenCapturer(ScreenCapturerBase):
     def capture_client_area(self, geom: WindowGeometry) -> Optional[np.ndarray]:
         if sys.platform != "win32" or not geom.is_valid or geom.is_minimized:
             return None
+        self._init_backend()
 
         region = (
             geom.left,

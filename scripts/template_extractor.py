@@ -13,7 +13,9 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from src.core.platform import imread_unicode, imwrite_unicode
+from src.core.platform import configure_utf8_stdio, imread_unicode, imwrite_unicode
+
+configure_utf8_stdio()
 
 # Source screenshots in docs/assets/ (all 2560x1440 RGB)
 SRC_161 = "微信图片_20261126143002_161_221.png"

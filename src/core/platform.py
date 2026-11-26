@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from pathlib import Path
+import sys
 from typing import Optional
 
 import cv2
@@ -109,3 +110,13 @@ def imwrite_unicode(path: Path | str, image: np.ndarray) -> bool:
         return False
     encoded.tofile(str(file_path))
     return True
+
+
+def configure_utf8_stdio() -> None:
+    """Reconfigure stdout/stderr to UTF-8 so Chinese logs never fail on Windows cp1252."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
