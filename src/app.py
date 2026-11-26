@@ -299,6 +299,34 @@ def create_replay_viewer_window(input_dir: Path):
     win = QMainWindow()
     win.setWindowTitle("StarTavern Adjutant — 离线截图回放调试")
     win.resize(1320, 800)
+    win.setStyleSheet(
+        """
+        QMainWindow, QWidget {
+            background-color: #09090B;
+            color: #FAFAFA;
+        }
+        QPushButton {
+            background-color: #18181B;
+            color: #E4E4E7;
+            border: 1px solid rgba(255, 255, 255, 28);
+            border-radius: 7px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        QPushButton:hover {
+            background-color: #27272A;
+            border-color: rgba(56, 189, 248, 120);
+        }
+        QCheckBox {
+            color: #A1A1AA;
+            font-size: 12px;
+        }
+        QLabel {
+            color: #D4D4D8;
+        }
+        """
+    )
 
     central = QWidget()
     layout = QVBoxLayout(central)

@@ -1,12 +1,11 @@
-"""PySide6 transparent shop highlight layer and StarCraft-themed tactical sidebar."""
+"""PySide6 transparent shop highlight layer and 21st.dev-styled obsidian tactical sidebar."""
 
 from __future__ import annotations
 
-import sys
 from typing import Dict, List, Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -28,25 +27,37 @@ from src.core.models import (
     Race,
     ShopHighlight,
 )
+from src.overlay.theme import (
+    ACCENT_AMBER,
+    ACCENT_EMERALD,
+    ACCENT_SKY,
+    SLIM_SCROLLBAR_QSS,
+    TEXT_PRIMARY,
+    KbdPill,
+    MatchScoreBar,
+    MetricTile,
+    SpotlightCard,
+    mono_font,
+    ui_font,
+)
 from src.vision.models import DetectedBadge
 
 
 def _ui_font(size: int, bold: bool = False) -> QFont:
-    if sys.platform == "darwin":
-        family = "PingFang SC"
-    elif sys.platform == "win32":
-        family = "Microsoft YaHei"
-    else:
-        family = "Noto Sans CJK SC"
-    return QFont(family, size, QFont.Bold if bold else QFont.Normal)
+    return ui_font(size, bold=bold)
 
 
 _WARNING_COLOR = QColor("#FB7185")
 
+_LEVEL_GRADIENTS: Dict[HighlightLevel, tuple[QColor, QColor]] = {
+    HighlightLevel.GOLD: (QColor("#FDE68A"), QColor("#F59E0B")),
+    HighlightLevel.GREEN: (QColor("#6EE7B7"), QColor("#10B981")),
+    HighlightLevel.BLUE: (QColor("#7DD3FC"), QColor("#6366F1")),
+}
 
 _LEVEL_COLORS: Dict[HighlightLevel, QColor] = {
-    HighlightLevel.GOLD: QColor("#F5C542"),
-    HighlightLevel.GREEN: QColor("#2ECC71"),
+    HighlightLevel.GOLD: QColor("#FBBF24"),
+    HighlightLevel.GREEN: QColor("#34D399"),
     HighlightLevel.BLUE: QColor("#38BDF8"),
 }
 
@@ -68,7 +79,7 @@ _RACE_SHORT: Dict[Race, str] = {
 
 _RACE_COLORS: Dict[Race, str] = {
     Race.TERRAN: "#38BDF8",
-    Race.PROTOSS: "#F5C542",
+    Race.PROTOSS: "#FBBF24",
     Race.ZERG: "#C084FC",
     Race.NEUTRAL: "#34D399",
 }
@@ -122,15 +133,44 @@ class ShopHighlightLayer(QWidget):
         text: str,
         border_color: QColor,
         text_color: QColor,
-        bg_alpha: int = 235,
+        bg_alpha: int = 238,
     ) -> None:
+        radius = min(10.0, h / 2.0)
         path = QPainterPath()
-        path.addRoundedRect(x, y, w, h, h / 2.0, h / 2.0)
-        painter.fillPath(path, QColor(10, 16, 30, bg_alpha))
-        painter.setPen(QPen(border_color, 1.5))
+        path.addRoundedRect(x, y, w, h, radius, radius)
+
+        bg_grad = QLinearGradient(x, y, x, y + h)
+        bg_grad.setColorAt(0.0, QColor(24, 24, 31, bg_alpha))
+        bg_grad.setColorAt(1.0, QColor(9, 9, 13, min(252, bg_alpha + 8)))
+        painter.fillPath(path, bg_grad)
+
+        painter.setPen(QPen(border_color, 1.3))
         painter.drawPath(path)
+
+        # Inner top specular hairline sheen
+        painter.setPen(QPen(QColor(255, 255, 255, 42), 1.0))
+        painter.drawLine(int(x + radius), y + 1, int(x + w - radius), y + 1)
+
         painter.setPen(text_color)
         painter.drawText(x, y, w, h, Qt.AlignCenter, text)
+
+    @staticmethod
+    def _draw_corner_reticles(painter: QPainter, rect: PixelRect, color: QColor) -> None:
+        arm = max(10, min(18, min(rect.width, rect.height) // 8))
+        bright = QColor(color).lighter(125)
+        painter.setPen(QPen(bright, 2.8, Qt.SolidLine, Qt.RoundCap))
+        x0, y0 = rect.x, rect.y
+        x1, y1 = rect.x + rect.width, rect.y + rect.height
+        # Top-left & Top-right
+        painter.drawLine(x0, y0 + arm, x0, y0)
+        painter.drawLine(x0, y0, x0 + arm, y0)
+        painter.drawLine(x1 - arm, y0, x1, y0)
+        painter.drawLine(x1, y0, x1, y0 + arm)
+        # Bottom-left & Bottom-right
+        painter.drawLine(x0, y1 - arm, x0, y1)
+        painter.drawLine(x0, y1, x0 + arm, y1)
+        painter.drawLine(x1 - arm, y1, x1, y1)
+        painter.drawLine(x1, y1 - arm, x1, y1)
 
     def _paint_annotation(self, painter: QPainter, ann: OverlayAnnotation) -> None:
         if ann.level == HighlightLevel.NONE and not ann.is_warning:
@@ -145,30 +185,35 @@ class ShopHighlightLayer(QWidget):
             painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 10, 10)
         else:
             glow = QColor(color)
-            glow.setAlpha(72)
-            painter.setPen(QPen(glow, 7.0))
+            glow.setAlpha(46)
+            painter.setPen(QPen(glow, 8.0))
             painter.setBrush(Qt.NoBrush)
-            painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 10, 10)
+            painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 11, 11)
 
-            painter.setPen(QPen(color, 2.5))
-            painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 10, 10)
+            c_start, c_end = _LEVEL_GRADIENTS.get(ann.level, (color, color))
+            grad = QLinearGradient(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height)
+            grad.setColorAt(0.0, c_start)
+            grad.setColorAt(1.0, c_end)
+            painter.setPen(QPen(grad, 2.2))
+            painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 11, 11)
+            self._draw_corner_reticles(painter, rect, c_start)
 
-        title_font = _ui_font(11, bold=True)
+        title_font = ui_font(11, bold=True)
         painter.setFont(title_font)
         tm = painter.fontMetrics()
         title_text = ann.title_badge
         if title_text:
-            pill_w = min(max(80, tm.horizontalAdvance(title_text) + 22), max(220, self.width() - 16))
+            pill_w = min(max(84, tm.horizontalAdvance(title_text) + 24), max(240, self.width() - 16))
             pill_h = tm.height() + 10
             pill_x = max(8, min(self.width() - pill_w - 8, rect.x + (rect.width - pill_w) // 2))
             pill_y = rect.y - pill_h - 6 if (rect.y - pill_h - 6) >= 6 else rect.y + 6
-            self._draw_pill(painter, pill_x, pill_y, pill_w, pill_h, title_text, color, color, 238)
+            self._draw_pill(painter, pill_x, pill_y, pill_w, pill_h, title_text, color, color, 240)
 
         if ann.subtitle:
-            sub_font = _ui_font(9, bold=False)
+            sub_font = ui_font(9, bold=False)
             painter.setFont(sub_font)
             sm = painter.fontMetrics()
-            sub_w = min(max(90, sm.horizontalAdvance(ann.subtitle) + 20), max(280, self.width() - 16))
+            sub_w = min(max(94, sm.horizontalAdvance(ann.subtitle) + 20), max(290, self.width() - 16))
             sub_h = sm.height() + 8
             sub_x = max(8, min(self.width() - sub_w - 8, rect.x + (rect.width - sub_w) // 2))
             below_y = rect.y + rect.height + 6
@@ -177,8 +222,7 @@ class ShopHighlightLayer(QWidget):
                 if (below_y + sub_h) <= (self.height() - 6)
                 else max(6, rect.y + rect.height - sub_h - 6)
             )
-            sub_border = QColor(color)
-            sub_border.setAlpha(165)
+            sub_border = QColor(255, 255, 255, 48) if not ann.is_warning else QColor(color)
             self._draw_pill(
                 painter,
                 sub_x,
@@ -187,8 +231,8 @@ class ShopHighlightLayer(QWidget):
                 sub_h,
                 ann.subtitle,
                 sub_border,
-                QColor("#E2E8F0"),
-                222,
+                QColor("#E4E4E7"),
+                228,
             )
 
     def paintEvent(self, _event) -> None:  # type: ignore[override]
@@ -196,10 +240,10 @@ class ShopHighlightLayer(QWidget):
         painter.setRenderHint(QPainter.Antialiasing, True)
 
         if self._show_passive_badges:
-            badge_font = _ui_font(9, bold=True)
+            badge_font = ui_font(9, bold=True)
             painter.setFont(badge_font)
             for badge in self._badges:
-                color = QColor("#F5C542") if badge.is_golden else QColor("#38BDF8")
+                color = QColor("#FBBF24") if badge.is_golden else QColor("#38BDF8")
                 pen = QPen(color, 1.5, Qt.DashLine)
                 painter.setPen(pen)
                 painter.setBrush(Qt.NoBrush)
@@ -209,7 +253,7 @@ class ShopHighlightLayer(QWidget):
                 tag = f"{badge.race.value[0]}·T{badge.tier}"
                 if badge.is_golden:
                     tag += "★"
-                painter.setPen(QColor("#E2E8F0"))
+                painter.setPen(QColor("#E4E4E7"))
                 painter.drawText(br.x, max(12, br.y - 4), tag)
 
         if self._annotations:
@@ -217,7 +261,7 @@ class ShopHighlightLayer(QWidget):
                 self._paint_annotation(painter, ann)
             return
 
-        label_font = _ui_font(10, bold=True)
+        label_font = ui_font(10, bold=True)
         painter.setFont(label_font)
         metrics = painter.fontMetrics()
 
@@ -233,26 +277,27 @@ class ShopHighlightLayer(QWidget):
                 continue
 
             glow = QColor(color)
-            glow.setAlpha(60)
-            painter.setPen(QPen(glow, 6))
+            glow.setAlpha(48)
+            painter.setPen(QPen(glow, 7))
             painter.setBrush(Qt.NoBrush)
             painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 10, 10)
 
-            painter.setPen(QPen(color, 2.5))
+            painter.setPen(QPen(color, 2.2))
             painter.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 10, 10)
+            self._draw_corner_reticles(painter, rect, color)
 
             text = hl.badge_text or hl.card_name
             if not text:
                 continue
-            text_w = metrics.horizontalAdvance(text) + 18
+            text_w = metrics.horizontalAdvance(text) + 20
             text_h = metrics.height() + 8
             pill_x = max(8, min(self.width() - text_w - 8, rect.x + max(0, (rect.width - text_w) // 2)))
             pill_y = max(4, rect.y - text_h - 4)
-            self._draw_pill(painter, pill_x, pill_y, text_w, text_h, text, color, color, 230)
+            self._draw_pill(painter, pill_x, pill_y, text_w, text_h, text, color, color, 236)
 
 
 class TacticalSidebar(QFrame):
-    """Collapsible right-docked StarCraft-themed tactical panel."""
+    """Collapsible right-docked 21st.dev obsidian glass tactical sidebar."""
 
     compLockToggled = Signal(str)
     poolAdjusted = Signal(str, int)
@@ -273,91 +318,109 @@ class TacticalSidebar(QFrame):
         self._pool_buttons: List[QPushButton] = []
         self._drag_origin = None
 
-        self.setFixedWidth(340)
+        self.setFixedWidth(348)
         self._apply_style()
         self._build_ui()
 
     def _apply_style(self) -> None:
-        border_color = "#F5C542" if self._interactive else "#2A4B7C"
-        bg_alpha = 232 if self._interactive else 210
+        border_color = "rgba(255, 255, 255, 32)" if self._interactive else "rgba(251, 191, 36, 150)"
+        bg_alpha = 236 if self._interactive else 212
         self.setStyleSheet(
             f"""
             QFrame#TacticalSidebar {{
-                background-color: rgba(11, 18, 32, {bg_alpha});
+                background-color: rgba(9, 9, 11, {bg_alpha});
                 border: 1px solid {border_color};
-                border-radius: 10px;
-                color: #E2E8F0;
+                border-radius: 14px;
+                color: #FAFAFA;
             }}
             QLabel {{
-                color: #E2E8F0;
+                color: #E4E4E7;
                 background: transparent;
             }}
             QLabel#MutedLabel {{
-                color: #94A3B8;
+                color: #71717A;
                 font-size: 11px;
             }}
             QLabel#SectionTitle {{
-                color: #38BDF8;
+                color: #A1A1AA;
                 font-weight: bold;
-                font-size: 12px;
+                font-size: 11px;
             }}
-            QFrame#CardBox {{
-                background-color: rgba(18, 30, 52, 200);
-                border: 1px solid #1E3A5F;
-                border-radius: 6px;
+            QFrame#SegmentBar {{
+                background-color: rgba(24, 24, 29, 225);
+                border: 1px solid rgba(255, 255, 255, 18);
+                border-radius: 8px;
+            }}
+            QFrame#PoolRow {{
+                background-color: rgba(17, 18, 23, 215);
+                border: 1px solid rgba(255, 255, 255, 18);
+                border-radius: 8px;
             }}
             QPushButton {{
-                background-color: rgba(30, 58, 95, 200);
-                color: #E2E8F0;
-                border: 1px solid #3B82F6;
-                border-radius: 4px;
-                padding: 2px 7px;
+                background-color: rgba(39, 39, 42, 200);
+                color: #FAFAFA;
+                border: 1px solid rgba(255, 255, 255, 28);
+                border-radius: 6px;
+                padding: 2px 8px;
                 font-size: 11px;
             }}
             QPushButton:hover {{
-                background-color: rgba(59, 130, 246, 220);
+                background-color: rgba(63, 63, 70, 235);
+                border-color: rgba(255, 255, 255, 65);
             }}
             QPushButton:disabled {{
-                background-color: rgba(30, 41, 59, 120);
-                color: #64748B;
-                border-color: #334155;
+                background-color: rgba(24, 24, 27, 120);
+                color: #52525B;
+                border-color: rgba(255, 255, 255, 10);
             }}
+            {SLIM_SCROLLBAR_QSS}
             """
         )
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(10, 10, 10, 10)
+        root.setContentsMargins(12, 11, 12, 10)
         root.setSpacing(8)
 
         # Header row
         header = QHBoxLayout()
         header.setSpacing(6)
+
+        brand_dot = QLabel("◆")
+        brand_dot.setStyleSheet("color: #38BDF8; font-size: 11px;")
+        header.addWidget(brand_dot)
+
         self.title_label = QLabel("星际酒馆副官")
-        self.title_label.setStyleSheet("font-weight: bold; font-size: 13px; color: #38BDF8;")
+        self.title_label.setFont(ui_font(13, bold=True))
+        self.title_label.setStyleSheet("color: #FAFAFA;")
         header.addWidget(self.title_label)
         header.addStretch(1)
 
-        self.mode_badge = QLabel("可点击")
+        self.mode_badge = QLabel("● 可点击")
+        self.mode_badge.setFont(ui_font(9, bold=True))
         self.mode_badge.setStyleSheet(
-            "font-size: 10px; padding: 2px 6px; border-radius: 4px; "
-            "background-color: rgba(46, 204, 113, 45); color: #2ECC71; border: 1px solid #2ECC71;"
+            "padding: 2px 7px; border-radius: 9px; "
+            "background-color: rgba(52, 211, 153, 28); color: #34D399; "
+            "border: 1px solid rgba(52, 211, 153, 95);"
         )
         header.addWidget(self.mode_badge)
 
         self.collapse_btn = QPushButton("收起")
         self.collapse_btn.setFixedWidth(44)
+        self.collapse_btn.setFixedHeight(22)
         self.collapse_btn.clicked.connect(self._on_collapse_clicked)
         header.addWidget(self.collapse_btn)
         root.addLayout(header)
 
-        # Status bar
+        # Compact status bar (+ collapsed resource fallback)
         self.status_label = QLabel("待机检测中 · T1 · R1")
-        self.status_label.setStyleSheet("font-size: 11px; color: #CBD5E1;")
+        self.status_label.setFont(mono_font(10))
+        self.status_label.setStyleSheet("color: #A1A1AA;")
         root.addWidget(self.status_label)
 
         self.resource_label = QLabel("晶体矿 0/0 · 瓦斯 0/0")
         self.resource_label.setObjectName("MutedLabel")
+        self.resource_label.setVisible(False)
         root.addWidget(self.resource_label)
 
         # Body container (hidden when collapsed)
@@ -366,15 +429,37 @@ class TacticalSidebar(QFrame):
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(8)
 
-        # Current match persistent lineup card
-        self.lineup_box = QFrame()
-        self.lineup_box.setObjectName("CardBox")
+        # 3-Column Bento Metric Strip
+        metrics_row = QHBoxLayout()
+        metrics_row.setSpacing(6)
+        self.minerals_tile = MetricTile("晶体矿", ACCENT_SKY, "0/0")
+        self.gas_tile = MetricTile("高能瓦斯", ACCENT_EMERALD, "0/0")
+        self.power_tile = MetricTile("军团战力", ACCENT_AMBER, "0")
+        metrics_row.addWidget(self.minerals_tile, 1)
+        metrics_row.addWidget(self.gas_tile, 1)
+        metrics_row.addWidget(self.power_tile, 1)
+        body_layout.addLayout(metrics_row)
+
+        # Scroll area holding lineup + detection + comps + pool
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setStyleSheet("background: transparent;")
+        scroll_content = QWidget()
+        scroll_content.setStyleSheet("background: transparent;")
+        self.scroll_layout = QVBoxLayout(scroll_content)
+        self.scroll_layout.setContentsMargins(0, 0, 3, 0)
+        self.scroll_layout.setSpacing(8)
+
+        # Current match persistent lineup SpotlightCard
+        self.lineup_box = SpotlightCard(accent_color=ACCENT_AMBER, highlighted=True, radius=10)
         ln_lay = QVBoxLayout(self.lineup_box)
-        ln_lay.setContentsMargins(8, 6, 8, 6)
-        ln_lay.setSpacing(3)
+        ln_lay.setContentsMargins(10, 8, 10, 8)
+        ln_lay.setSpacing(4)
         ln_top = QHBoxLayout()
         ln_title = QLabel("当前已识别阵容")
-        ln_title.setObjectName("SectionTitle")
+        ln_title.setFont(ui_font(11, bold=True))
+        ln_title.setStyleSheet("color: #FBBF24;")
         self.reset_lineup_btn = QPushButton("新对局")
         self.reset_lineup_btn.setFixedHeight(20)
         self.reset_lineup_btn.setToolTip("清空当前对局记住的阵容与牌库计数")
@@ -385,42 +470,40 @@ class TacticalSidebar(QFrame):
         ln_lay.addLayout(ln_top)
         self.lineup_detail = QLabel("空场开局 · 买牌部署后自动记忆当前阵容")
         self.lineup_detail.setWordWrap(True)
-        self.lineup_detail.setStyleSheet("font-size: 11px; color: #FDE68A;")
+        self.lineup_detail.setFont(ui_font(11))
+        self.lineup_detail.setStyleSheet("color: #FEF3C7;")
         ln_lay.addWidget(self.lineup_detail)
-        body_layout.addWidget(self.lineup_box)
+        self.scroll_layout.addWidget(self.lineup_box)
 
-        # Active detection card
-        self.detection_box = QFrame()
-        self.detection_box.setObjectName("CardBox")
+        # Active detection SpotlightCard
+        self.detection_box = SpotlightCard(accent_color=ACCENT_SKY, radius=10)
         det_lay = QVBoxLayout(self.detection_box)
-        det_lay.setContentsMargins(8, 6, 8, 6)
-        det_lay.setSpacing(2)
+        det_lay.setContentsMargins(10, 8, 10, 8)
+        det_lay.setSpacing(3)
         det_title = QLabel("实时局面识别")
         det_title.setObjectName("SectionTitle")
         self.detection_detail = QLabel("等待进入对局画面…")
         self.detection_detail.setWordWrap(True)
-        self.detection_detail.setStyleSheet("font-size: 11px; color: #E2E8F0;")
+        self.detection_detail.setFont(ui_font(11))
+        self.detection_detail.setStyleSheet("color: #D4D4D8;")
         det_lay.addWidget(det_title)
         det_lay.addWidget(self.detection_detail)
-        body_layout.addWidget(self.detection_box)
+        self.scroll_layout.addWidget(self.detection_box)
 
-        # Scroll area for comps + pool
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet("background: transparent;")
-        scroll_content = QWidget()
-        scroll_content.setStyleSheet("background: transparent;")
-        self.scroll_layout = QVBoxLayout(scroll_content)
-        self.scroll_layout.setContentsMargins(0, 0, 2, 0)
-        self.scroll_layout.setSpacing(8)
-
+        # Comp recommendations section header + 21st.dev Segmented Control
+        comp_hdr_row = QHBoxLayout()
         self.comp_header = QLabel("推荐阵容 Top 6")
-        self.comp_header.setObjectName("SectionTitle")
-        self.scroll_layout.addWidget(self.comp_header)
+        self.comp_header.setFont(ui_font(11, bold=True))
+        self.comp_header.setStyleSheet("color: #FAFAFA;")
+        comp_hdr_row.addWidget(self.comp_header)
+        comp_hdr_row.addStretch(1)
+        self.scroll_layout.addLayout(comp_hdr_row)
 
-        filter_row = QHBoxLayout()
-        filter_row.setSpacing(4)
+        seg_frame = QFrame()
+        seg_frame.setObjectName("SegmentBar")
+        filter_row = QHBoxLayout(seg_frame)
+        filter_row.setContentsMargins(3, 3, 3, 3)
+        filter_row.setSpacing(2)
         filter_defs = [
             (None, "全部"),
             (Race.PROTOSS, "神族"),
@@ -432,10 +515,11 @@ class TacticalSidebar(QFrame):
         for race_opt, label in filter_defs:
             btn = QPushButton(label)
             btn.setFixedHeight(22)
+            btn.setCursor(Qt.PointingHandCursor)
             btn.clicked.connect(lambda _=False, r=race_opt: self.set_race_filter(r))
             self._filter_buttons[race_opt] = btn
-            filter_row.addWidget(btn)
-        self.scroll_layout.addLayout(filter_row)
+            filter_row.addWidget(btn, 1)
+        self.scroll_layout.addWidget(seg_frame)
         self._update_filter_styles()
 
         self.comps_container = QVBoxLayout()
@@ -447,7 +531,7 @@ class TacticalSidebar(QFrame):
         self.scroll_layout.addWidget(pool_header)
 
         self.pool_container = QVBoxLayout()
-        self.pool_container.setSpacing(4)
+        self.pool_container.setSpacing(5)
         self.scroll_layout.addLayout(self.pool_container)
 
         self.pool_note = QLabel("已观测上限估计（未计未遭遇对手手牌）")
@@ -459,11 +543,32 @@ class TacticalSidebar(QFrame):
         scroll.setWidget(scroll_content)
         body_layout.addWidget(scroll, 1)
 
-        self.hotkey_footer = QLabel("点击按钮可用 · 拖顶栏移动 · Ctrl+Shift+H 显隐")
-        self.hotkey_footer.setObjectName("MutedLabel")
-        self.hotkey_footer.setAlignment(Qt.AlignCenter)
-        body_layout.addWidget(self.hotkey_footer)
+        # Subtle divider + keyboard shortcut keycaps footer
+        sep = QFrame()
+        sep.setFixedHeight(1)
+        sep.setStyleSheet("background-color: rgba(255, 255, 255, 18);")
+        body_layout.addWidget(sep)
 
+        footer_row = QHBoxLayout()
+        footer_row.setSpacing(4)
+        footer_row.addStretch(1)
+        footer_row.addWidget(KbdPill("Ctrl+Shift+H"))
+        lbl_h = QLabel("显隐")
+        lbl_h.setObjectName("MutedLabel")
+        footer_row.addWidget(lbl_h)
+        footer_row.addWidget(KbdPill("I"))
+        lbl_i = QLabel("穿透")
+        lbl_i.setObjectName("MutedLabel")
+        footer_row.addWidget(lbl_i)
+        footer_row.addWidget(KbdPill("R"))
+        lbl_r = QLabel("校准")
+        lbl_r.setObjectName("MutedLabel")
+        footer_row.addWidget(lbl_r)
+        footer_row.addStretch(1)
+        body_layout.addLayout(footer_row)
+
+        self.hotkey_footer = QLabel("Ctrl+Shift+H 显隐 · I 穿透 · R 校准")
+        self.hotkey_footer.setVisible(False)
         root.addWidget(self.body_widget, 1)
 
     def _on_collapse_clicked(self) -> None:
@@ -472,12 +577,13 @@ class TacticalSidebar(QFrame):
     def set_collapsed(self, collapsed: bool) -> None:
         self._collapsed = collapsed
         self.body_widget.setVisible(not collapsed)
+        self.resource_label.setVisible(collapsed)
         self.collapse_btn.setText("展开" if collapsed else "收起")
         if collapsed:
-            self.setFixedWidth(190)
+            self.setFixedWidth(196)
             self.setFixedHeight(86)
         else:
-            self.setFixedWidth(340)
+            self.setFixedWidth(348)
             self.setMinimumHeight(0)
             self.setMaximumHeight(16777215)
         self.collapseToggled.emit(collapsed)
@@ -487,13 +593,34 @@ class TacticalSidebar(QFrame):
             active = race_opt == self._race_filter
             if active:
                 btn.setStyleSheet(
-                    "background-color: rgba(56, 189, 248, 70); color: #F8FAFC; "
-                    "border: 1px solid #38BDF8; font-weight: bold;"
+                    """
+                    QPushButton {
+                        background-color: #27272A;
+                        color: #FAFAFA;
+                        border: 1px solid rgba(255, 255, 255, 42);
+                        border-radius: 6px;
+                        font-weight: bold;
+                        font-size: 11px;
+                        padding: 1px 4px;
+                    }
+                    """
                 )
             else:
                 btn.setStyleSheet(
-                    "background-color: rgba(20, 35, 62, 190); color: #94A3B8; "
-                    "border: 1px solid #1E3A5F;"
+                    """
+                    QPushButton {
+                        background-color: transparent;
+                        color: #A1A1AA;
+                        border: 1px solid transparent;
+                        border-radius: 6px;
+                        font-size: 11px;
+                        padding: 1px 4px;
+                    }
+                    QPushButton:hover {
+                        color: #E4E4E7;
+                        background-color: rgba(255, 255, 255, 10);
+                    }
+                    """
                 )
 
     def set_race_filter(self, race: Optional[Race]) -> None:
@@ -504,16 +631,18 @@ class TacticalSidebar(QFrame):
     def set_interactive_mode(self, interactive: bool) -> None:
         self._interactive = interactive
         if interactive:
-            self.mode_badge.setText("可点击")
+            self.mode_badge.setText("● 可点击")
             self.mode_badge.setStyleSheet(
-                "font-size: 10px; padding: 2px 6px; border-radius: 4px; "
-                "background-color: rgba(46, 204, 113, 45); color: #2ECC71; border: 1px solid #2ECC71;"
+                "padding: 2px 7px; border-radius: 9px; "
+                "background-color: rgba(52, 211, 153, 28); color: #34D399; "
+                "border: 1px solid rgba(52, 211, 153, 95);"
             )
         else:
             self.mode_badge.setText("穿透锁定")
             self.mode_badge.setStyleSheet(
-                "font-size: 10px; padding: 2px 6px; border-radius: 4px; "
-                "background-color: rgba(245, 197, 66, 45); color: #F5C542; border: 1px solid #F5C542;"
+                "padding: 2px 7px; border-radius: 9px; "
+                "background-color: rgba(251, 191, 36, 30); color: #FBBF24; "
+                "border: 1px solid rgba(251, 191, 36, 110);"
             )
         for btn in self._pool_buttons:
             btn.setEnabled(interactive)
@@ -565,6 +694,10 @@ class TacticalSidebar(QFrame):
             f"晶体矿 {state.minerals}/{state.minerals_max} · "
             f"瓦斯 {state.gas}/{state.gas_max} · 战力 {state.combat_power}"
         )
+        self.minerals_tile.set_value(f"{state.minerals}/{state.minerals_max}")
+        self.gas_tile.set_value(f"{state.gas}/{state.gas_max}")
+        self.power_tile.set_value(f"{state.combat_power}")
+
         self.lineup_detail.setText(
             state.current_lineup_summary or "空场开局 · 买牌部署后自动记忆当前阵容"
         )
@@ -602,56 +735,84 @@ class TacticalSidebar(QFrame):
         )
 
         for comp in shown:
-            card = QFrame()
-            card.setObjectName("CardBox")
-            lay = QVBoxLayout(card)
-            lay.setContentsMargins(8, 6, 8, 6)
-            lay.setSpacing(3)
-
-            top = QHBoxLayout()
             race_tag = _RACE_SHORT.get(comp.race, "?")
             race_col = _RACE_COLORS.get(comp.race, "#94A3B8")
+            card = SpotlightCard(
+                accent_color="#FBBF24" if comp.is_locked else race_col,
+                highlighted=comp.is_locked,
+                radius=10,
+            )
+            lay = QVBoxLayout(card)
+            lay.setContentsMargins(10, 8, 10, 8)
+            lay.setSpacing(4)
+
+            top = QHBoxLayout()
+            top.setSpacing(6)
             badge_lbl = QLabel(race_tag)
-            badge_lbl.setFixedWidth(18)
+            badge_lbl.setFixedSize(20, 18)
             badge_lbl.setAlignment(Qt.AlignCenter)
+            rc = QColor(race_col)
             badge_lbl.setStyleSheet(
                 f"font-size: 10px; font-weight: bold; color: {race_col}; "
-                f"border: 1px solid {race_col}; border-radius: 3px; padding: 1px;"
+                f"background-color: rgba({rc.red()}, {rc.green()}, {rc.blue()}, 28); "
+                f"border: 1px solid rgba({rc.red()}, {rc.green()}, {rc.blue()}, 120); "
+                f"border-radius: 5px;"
             )
             top.addWidget(badge_lbl)
 
-            name = QLabel(f"{comp.comp_name} ({comp.match_score:.0f}%)")
-            name.setStyleSheet("font-weight: bold; font-size: 12px; color: #F8FAFC;")
+            name = QLabel(comp.comp_name)
+            name.setFont(ui_font(12, bold=True))
+            name.setStyleSheet(f"color: {TEXT_PRIMARY};")
             top.addWidget(name, 1)
 
+            pct_lbl = QLabel(f"{comp.match_score:.0f}%")
+            pct_lbl.setFont(mono_font(10, bold=True))
+            pct_lbl.setStyleSheet(
+                f"color: {'#FBBF24' if comp.is_locked or comp.match_score >= 75 else '#7DD3FC'};"
+            )
+            top.addWidget(pct_lbl)
+
             lock_btn = QPushButton("已锁定" if comp.is_locked else "锁定")
+            lock_btn.setFixedHeight(21)
+            lock_btn.setCursor(Qt.PointingHandCursor)
             if comp.is_locked:
                 lock_btn.setStyleSheet(
-                    "background-color: rgba(245, 197, 66, 60); color: #F5C542; border-color: #F5C542;"
+                    "background-color: rgba(251, 191, 36, 42); color: #FBBF24; "
+                    "border: 1px solid rgba(251, 191, 36, 150); font-weight: bold;"
+                )
+            else:
+                lock_btn.setStyleSheet(
+                    "background-color: rgba(39, 39, 42, 185); color: #D4D4D8; "
+                    "border: 1px solid rgba(255, 255, 255, 26);"
                 )
             cid = comp.comp_id
             lock_btn.clicked.connect(lambda _=False, target=cid: self.compLockToggled.emit(target))
             top.addWidget(lock_btn)
             lay.addLayout(top)
 
+            lay.addWidget(MatchScoreBar(score=comp.match_score, locked=comp.is_locked))
+
             owned_str = "、".join(comp.owned_core) if comp.owned_core else "无"
             missing_str = "、".join(comp.missing_core[:3]) if comp.missing_core else "已齐"
             detail = QLabel(f"已有：{owned_str}\n缺口：{missing_str}")
             detail.setWordWrap(True)
-            detail.setStyleSheet("font-size: 11px; color: #CBD5E1;")
+            detail.setFont(ui_font(10))
+            detail.setStyleSheet("color: #D4D4D8;")
             lay.addWidget(detail)
 
             if comp.entry_order_advice:
                 order_txt = " → ".join(step.role.split(" ")[0] for step in comp.entry_order_advice[:3])
                 order_lbl = QLabel(f"入场顺序：{order_txt}")
                 order_lbl.setWordWrap(True)
-                order_lbl.setStyleSheet("font-size: 10px; color: #38BDF8;")
+                order_lbl.setFont(ui_font(10))
+                order_lbl.setStyleSheet("color: #7DD3FC;")
                 lay.addWidget(order_lbl)
 
             if comp.tips:
                 tip_lbl = QLabel(comp.tips)
                 tip_lbl.setWordWrap(True)
-                tip_lbl.setStyleSheet("font-size: 10px; color: #94A3B8;")
+                tip_lbl.setFont(ui_font(9))
+                tip_lbl.setStyleSheet("color: #71717A;")
                 lay.addWidget(tip_lbl)
 
             self.comps_container.addWidget(card)
@@ -668,24 +829,34 @@ class TacticalSidebar(QFrame):
 
         for status in watchlist[:6]:
             row_frame = QFrame()
-            row_frame.setObjectName("CardBox")
+            row_frame.setObjectName("PoolRow")
             row = QHBoxLayout(row_frame)
-            row.setContentsMargins(6, 4, 6, 4)
-            row.setSpacing(4)
+            row.setContentsMargins(8, 5, 8, 5)
+            row.setSpacing(6)
+
+            tier_pill = QLabel(f"T{status.tier}")
+            tier_pill.setFont(mono_font(9, bold=True))
+            tier_pill.setStyleSheet(
+                "padding: 1px 5px; border-radius: 4px; "
+                "background-color: rgba(56, 189, 248, 28); color: #38BDF8; "
+                "border: 1px solid rgba(56, 189, 248, 80);"
+            )
+            row.addWidget(tier_pill)
 
             pct = status.single_roll_prob * 100.0
             txt = QLabel(
-                f"{status.card_name} (T{status.tier})\n"
-                f"余 {status.remaining_estimate}/{status.total_count} · 单Roll {pct:.1f}%"
+                f"{status.card_name} · 余 {status.remaining_estimate}/{status.total_count} · "
+                f"Roll {pct:.1f}%"
             )
-            txt.setStyleSheet("font-size: 11px; color: #E2E8F0;")
+            txt.setFont(ui_font(10))
+            txt.setStyleSheet("color: #E4E4E7;")
             row.addWidget(txt, 1)
 
             minus_btn = QPushButton("-")
-            minus_btn.setFixedWidth(24)
+            minus_btn.setFixedSize(22, 22)
             minus_btn.setEnabled(self._interactive)
             plus_btn = QPushButton("+")
-            plus_btn.setFixedWidth(24)
+            plus_btn.setFixedSize(22, 22)
             plus_btn.setEnabled(self._interactive)
 
             card_id = status.card_id

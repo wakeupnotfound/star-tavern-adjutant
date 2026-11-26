@@ -37,6 +37,13 @@ from src.engine.choice_advisor import ChoiceAdvisor
 from src.engine.coordinator import GameAdvisorEngine
 from src.engine.lineup_tracker import MatchLineupTracker
 from src.overlay.hud_window import OverlayWindow
+from src.overlay.theme import (
+    SLIM_SCROLLBAR_QSS,
+    BorderBeamFrame,
+    KbdPill,
+    ObsidianCanvas,
+    mono_font,
+)
 from src.overlay.widgets import _ui_font
 from src.overlay.win32_overlay import GlobalHotkeyManager
 from src.vision.models import VisionFrameResult
@@ -375,7 +382,7 @@ class LauncherWindow(QMainWindow):
         self._tray: Optional[QSystemTrayIcon] = None
 
         self.setWindowTitle("星际酒馆副官 · StarTavern Adjutant")
-        self.setFixedSize(520, 580)
+        self.setFixedSize(540, 620)
         icon_path = _resolve_icon_path()
         if icon_path is not None:
             self.setWindowIcon(QIcon(str(icon_path)))
@@ -392,141 +399,207 @@ class LauncherWindow(QMainWindow):
 
     def _apply_theme(self) -> None:
         self.setStyleSheet(
-            """
-            QMainWindow {
-                background-color: #0B1220;
-                color: #E2E8F0;
-            }
-            QFrame#PanelCard {
-                background-color: #111C33;
-                border: 1px solid #243B61;
-                border-radius: 10px;
-            }
-            QLabel {
-                color: #E2E8F0;
+            f"""
+            QMainWindow {{
+                background-color: #09090B;
+                color: #FAFAFA;
+            }}
+            QFrame#PanelCard {{
+                background-color: rgba(17, 18, 23, 235);
+                border: 1px solid rgba(255, 255, 255, 24);
+                border-radius: 12px;
+            }}
+            QFrame#TerminalCard {{
+                background-color: #0C0D12;
+                border: 1px solid rgba(255, 255, 255, 22);
+                border-radius: 12px;
+            }}
+            QLabel {{
+                color: #E4E4E7;
                 background: transparent;
-            }
-            QLabel#MutedText {
-                color: #94A3B8;
+            }}
+            QLabel#MutedText {{
+                color: #71717A;
                 font-size: 11px;
-            }
-            QPushButton#SecondaryBtn {
-                background-color: #162544;
-                color: #E2E8F0;
-                border: 1px solid #2F558D;
-                border-radius: 8px;
-                padding: 8px 10px;
+            }}
+            QPushButton#BentoBtn {{
+                background-color: rgba(24, 24, 30, 225);
+                color: #E4E4E7;
+                border: 1px solid rgba(255, 255, 255, 24);
+                border-radius: 10px;
+                padding: 10px 12px;
                 font-size: 12px;
                 font-weight: bold;
-            }
-            QPushButton#SecondaryBtn:hover {
-                background-color: #1E335C;
-                border-color: #38BDF8;
-            }
-            QPlainTextEdit#LogBox {
-                background-color: #080E1A;
-                color: #CBD5E1;
-                border: 1px solid #1E293B;
+                text-align: left;
+            }}
+            QPushButton#BentoBtn:hover {{
+                background-color: rgba(32, 34, 44, 245);
+                border-color: rgba(56, 189, 248, 130);
+                color: #FAFAFA;
+            }}
+            QPushButton#GhostBtn {{
+                background-color: rgba(24, 24, 29, 200);
+                color: #A1A1AA;
+                border: 1px solid rgba(255, 255, 255, 24);
                 border-radius: 8px;
-                padding: 6px;
+                padding: 6px 12px;
                 font-size: 11px;
-            }
+                font-weight: bold;
+            }}
+            QPushButton#GhostBtn:hover {{
+                background-color: rgba(39, 39, 42, 235);
+                color: #FAFAFA;
+                border-color: rgba(255, 255, 255, 55);
+            }}
+            QPlainTextEdit#LogBox {{
+                background-color: transparent;
+                color: #D4D4D8;
+                border: none;
+                padding: 2px;
+                font-size: 11px;
+            }}
+            {SLIM_SCROLLBAR_QSS}
             """
         )
 
     def _build_ui(self) -> None:
-        central = QWidget(self)
+        central = ObsidianCanvas(self)
         root = QVBoxLayout(central)
-        root.setContentsMargins(18, 16, 18, 14)
+        root.setContentsMargins(20, 18, 20, 16)
         root.setSpacing(12)
 
         # Header
         header = QHBoxLayout()
-        header.setSpacing(10)
+        header.setSpacing(12)
+
+        icon_box = QFrame()
+        icon_box.setFixedSize(46, 46)
+        icon_box.setStyleSheet(
+            "background-color: #14151B; border: 1px solid rgba(255, 255, 255, 32); border-radius: 12px;"
+        )
+        icon_lay = QVBoxLayout(icon_box)
+        icon_lay.setContentsMargins(3, 3, 3, 3)
         self.logo_label = QLabel()
-        self.logo_label.setFixedSize(44, 44)
         self.logo_label.setAlignment(Qt.AlignCenter)
         icon_path = _resolve_icon_path()
         if icon_path is not None:
             pix = QPixmap(str(icon_path)).scaled(
-                44, 44, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                38, 38, Qt.KeepAspectRatio, Qt.SmoothTransformation
             )
             self.logo_label.setPixmap(pix)
-        header.addWidget(self.logo_label)
+        icon_lay.addWidget(self.logo_label)
+        header.addWidget(icon_box)
 
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
+        title_row = QHBoxLayout()
+        title_row.setSpacing(6)
         title_lbl = QLabel("星际酒馆副官")
-        title_lbl.setFont(_ui_font(17, bold=True))
-        title_lbl.setStyleSheet("color: #38BDF8;")
-        sub_lbl = QLabel("StarTavern Adjutant v0.1.0 · 《星际酒馆》桌面战棋辅助")
+        title_lbl.setFont(_ui_font(16, bold=True))
+        title_lbl.setStyleSheet("color: #FAFAFA;")
+        ver_pill = QLabel("v0.1.0")
+        ver_pill.setFont(mono_font(9, bold=True))
+        ver_pill.setStyleSheet(
+            "padding: 1px 6px; border-radius: 5px; "
+            "background-color: rgba(56, 189, 248, 26); color: #38BDF8; "
+            "border: 1px solid rgba(56, 189, 248, 80);"
+        )
+        title_row.addWidget(title_lbl)
+        title_row.addWidget(ver_pill)
+        title_row.addStretch(1)
+        title_col.addLayout(title_row)
+
+        sub_lbl = QLabel("StarTavern Adjutant · 《星际酒馆》桌面战棋智能副官")
         sub_lbl.setObjectName("MutedText")
-        title_col.addWidget(title_lbl)
         title_col.addWidget(sub_lbl)
         header.addLayout(title_col, 1)
 
-        safe_badge = QLabel("零侵入 · 只读画面")
+        safe_badge = QLabel("● 零侵入 · 只读画面")
         safe_badge.setFont(_ui_font(10, bold=True))
         safe_badge.setStyleSheet(
-            "padding: 4px 8px; border-radius: 6px; "
-            "background-color: rgba(46, 204, 113, 35); color: #2ECC71; border: 1px solid #2ECC71;"
+            "padding: 4px 10px; border-radius: 12px; "
+            "background-color: rgba(52, 211, 153, 24); color: #34D399; "
+            "border: 1px solid rgba(52, 211, 153, 85);"
         )
         header.addWidget(safe_badge)
         root.addLayout(header)
 
-        # Status card
-        status_card = QFrame()
-        status_card.setObjectName("PanelCard")
-        st_lay = QVBoxLayout(status_card)
+        # Hero Status Card with 21st.dev BorderBeam
+        self.status_card = BorderBeamFrame(radius=12, beam_active=False)
+        st_lay = QVBoxLayout(self.status_card)
         st_lay.setContentsMargins(14, 12, 14, 12)
-        st_lay.setSpacing(6)
+        st_lay.setSpacing(8)
 
         st_row = QHBoxLayout()
+        st_row.setSpacing(8)
         self.status_dot = QLabel("●")
-        self.status_dot.setStyleSheet("color: #94A3B8; font-size: 14px;")
+        self.status_dot.setStyleSheet("color: #71717A; font-size: 13px;")
         self.status_label = QLabel("待机中 — 点击下方按钮启动")
         self.status_label.setFont(_ui_font(12, bold=True))
+        self.status_label.setStyleSheet("color: #FAFAFA;")
         st_row.addWidget(self.status_dot)
         st_row.addWidget(self.status_label, 1)
         st_lay.addLayout(st_row)
 
-        tip_lbl = QLabel("提示：请将《星际争霸2》画面设为「无边框窗口化」或「窗口模式」，以保证悬浮层正常叠加。")
+        pills_row = QHBoxLayout()
+        pills_row.setSpacing(6)
+        for txt, col in (
+            ("⚡ <100ms 秒解析", "#38BDF8"),
+            ("❖ 16套热门流派", "#818CF8"),
+            ("◈ 整局阵容记忆", "#FBBF24"),
+        ):
+            p = QLabel(txt)
+            p.setFont(_ui_font(9, bold=True))
+            p.setStyleSheet(
+                f"padding: 2px 8px; border-radius: 6px; color: {col}; "
+                "background-color: rgba(255, 255, 255, 10); "
+                "border: 1px solid rgba(255, 255, 255, 20);"
+            )
+            pills_row.addWidget(p)
+        pills_row.addStretch(1)
+        st_lay.addLayout(pills_row)
+
+        tip_lbl = QLabel("提示：请将《星际争霸2》画面设为「无边框窗口化」或「窗口模式」，以获得最佳悬浮层体验。")
         tip_lbl.setWordWrap(True)
         tip_lbl.setObjectName("MutedText")
         st_lay.addWidget(tip_lbl)
-        root.addWidget(status_card)
+        root.addWidget(self.status_card)
 
-        # Primary Start/Stop button
+        # Primary Start/Stop CTA
         self.start_btn = QPushButton("▶  启动副官")
         self.start_btn.setObjectName("StartButton")
-        self.start_btn.setFont(_ui_font(15, bold=True))
-        self.start_btn.setFixedHeight(54)
+        self.start_btn.setFont(_ui_font(14, bold=True))
+        self.start_btn.setFixedHeight(52)
         self.start_btn.setCursor(Qt.PointingHandCursor)
         self.start_btn.clicked.connect(self.runtime.toggle)
         self._style_start_button(running=False)
         root.addWidget(self.start_btn)
 
-        # Quick action grid
+        # 2x2 Bento Quick Action Grid
         actions_card = QFrame()
         actions_card.setObjectName("PanelCard")
         grid = QGridLayout(actions_card)
-        grid.setContentsMargins(12, 10, 12, 10)
+        grid.setContentsMargins(10, 10, 10, 10)
         grid.setSpacing(8)
 
-        self.toggle_vis_btn = QPushButton("显示 / 隐藏悬浮层")
-        self.toggle_vis_btn.setObjectName("SecondaryBtn")
+        self.toggle_vis_btn = QPushButton("◉  显示 / 隐藏悬浮层")
+        self.toggle_vis_btn.setObjectName("BentoBtn")
+        self.toggle_vis_btn.setCursor(Qt.PointingHandCursor)
         self.toggle_vis_btn.clicked.connect(self.runtime.toggle_overlay_visible)
 
-        self.toggle_int_btn = QPushButton("锁定 / 解锁侧栏点击")
-        self.toggle_int_btn.setObjectName("SecondaryBtn")
+        self.toggle_int_btn = QPushButton("⊞  锁定 / 解锁侧栏点击")
+        self.toggle_int_btn.setObjectName("BentoBtn")
+        self.toggle_int_btn.setCursor(Qt.PointingHandCursor)
         self.toggle_int_btn.clicked.connect(self.runtime.toggle_interactive_mode)
 
-        self.rescan_btn = QPushButton("强制重识别校准")
-        self.rescan_btn.setObjectName("SecondaryBtn")
+        self.rescan_btn = QPushButton("↻  强制重识别校准")
+        self.rescan_btn.setObjectName("BentoBtn")
+        self.rescan_btn.setCursor(Qt.PointingHandCursor)
         self.rescan_btn.clicked.connect(self.runtime.force_rescan)
 
-        self.replay_btn = QPushButton("离线截图预览")
-        self.replay_btn.setObjectName("SecondaryBtn")
+        self.replay_btn = QPushButton("◫  离线截图预览")
+        self.replay_btn.setObjectName("BentoBtn")
+        self.replay_btn.setCursor(Qt.PointingHandCursor)
         self.replay_btn.clicked.connect(self._on_open_replay)
 
         grid.addWidget(self.toggle_vis_btn, 0, 0)
@@ -535,26 +608,59 @@ class LauncherWindow(QMainWindow):
         grid.addWidget(self.replay_btn, 1, 1)
         root.addWidget(actions_card)
 
-        # Live log box
+        # Terminal-style Live Log Card
+        term_card = QFrame()
+        term_card.setObjectName("TerminalCard")
+        term_lay = QVBoxLayout(term_card)
+        term_lay.setContentsMargins(12, 9, 12, 9)
+        term_lay.setSpacing(6)
+
+        log_hdr = QHBoxLayout()
         log_lbl = QLabel("运行日志")
         log_lbl.setFont(_ui_font(11, bold=True))
-        log_lbl.setStyleSheet("color: #38BDF8;")
-        root.addWidget(log_lbl)
+        log_lbl.setStyleSheet("color: #D4D4D8;")
+        live_tag = QLabel("CONSOLE")
+        live_tag.setFont(mono_font(8, bold=True))
+        live_tag.setStyleSheet(
+            "padding: 1px 6px; border-radius: 4px; color: #A1A1AA; "
+            "background-color: rgba(255, 255, 255, 12); border: 1px solid rgba(255, 255, 255, 20);"
+        )
+        log_hdr.addWidget(log_lbl)
+        log_hdr.addStretch(1)
+        log_hdr.addWidget(live_tag)
+        term_lay.addLayout(log_hdr)
 
         self.log_box = QPlainTextEdit()
         self.log_box.setObjectName("LogBox")
+        self.log_box.setFont(mono_font(10))
         self.log_box.setReadOnly(True)
         self.log_box.setMaximumBlockCount(80)
-        root.addWidget(self.log_box, 1)
+        term_lay.addWidget(self.log_box, 1)
+        root.addWidget(term_card, 1)
 
-        # Footer
+        # Footer with Kbd keycaps
         footer = QHBoxLayout()
-        hk_lbl = QLabel("热键：Ctrl+Shift+H 显隐 · I 交互 · R 校准")
-        hk_lbl.setObjectName("MutedText")
-        footer.addWidget(hk_lbl, 1)
+        footer.setSpacing(5)
+        hk_pre = QLabel("热键")
+        hk_pre.setObjectName("MutedText")
+        footer.addWidget(hk_pre)
+        footer.addWidget(KbdPill("Ctrl+Shift+H"))
+        lbl_h = QLabel("显隐")
+        lbl_h.setObjectName("MutedText")
+        footer.addWidget(lbl_h)
+        footer.addWidget(KbdPill("I"))
+        lbl_i = QLabel("交互")
+        lbl_i.setObjectName("MutedText")
+        footer.addWidget(lbl_i)
+        footer.addWidget(KbdPill("R"))
+        lbl_r = QLabel("校准")
+        lbl_r.setObjectName("MutedText")
+        footer.addWidget(lbl_r)
+        footer.addStretch(1)
 
         self.tray_btn = QPushButton("隐藏到托盘")
-        self.tray_btn.setObjectName("SecondaryBtn")
+        self.tray_btn.setObjectName("GhostBtn")
+        self.tray_btn.setCursor(Qt.PointingHandCursor)
         self.tray_btn.clicked.connect(self._hide_to_tray)
         footer.addWidget(self.tray_btn)
         root.addLayout(footer)
@@ -568,14 +674,15 @@ class LauncherWindow(QMainWindow):
                 """
                 QPushButton#StartButton {
                     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                        stop:0 #D97706, stop:1 #DC2626);
-                    color: #FFFFFF;
-                    border: 1px solid #F59E0B;
-                    border-radius: 10px;
+                        stop:0 #D97706, stop:1 #E11D48);
+                    color: #FAFAFA;
+                    border: 1px solid rgba(251, 191, 36, 175);
+                    border-top: 1px solid rgba(255, 255, 255, 95);
+                    border-radius: 12px;
                 }
                 QPushButton#StartButton:hover {
                     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                        stop:0 #F59E0B, stop:1 #EF4444);
+                        stop:0 #F59E0B, stop:1 #F43F5E);
                 }
                 """
             )
@@ -585,14 +692,15 @@ class LauncherWindow(QMainWindow):
                 """
                 QPushButton#StartButton {
                     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                        stop:0 #0284C7, stop:1 #10B981);
-                    color: #FFFFFF;
-                    border: 1px solid #38BDF8;
-                    border-radius: 10px;
+                        stop:0 #0284C7, stop:0.55 #4F46E5, stop:1 #10B981);
+                    color: #FAFAFA;
+                    border: 1px solid rgba(56, 189, 248, 165);
+                    border-top: 1px solid rgba(255, 255, 255, 100);
+                    border-radius: 12px;
                 }
                 QPushButton#StartButton:hover {
                     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                        stop:0 #0EA5E9, stop:1 #34D399);
+                        stop:0 #0EA5E9, stop:0.55 #6366F1, stop:1 #34D399);
                 }
                 """
             )
@@ -654,8 +762,9 @@ class LauncherWindow(QMainWindow):
 
     def _on_running_changed(self, running: bool) -> None:
         self._style_start_button(running)
+        self.status_card.set_beam_active(running)
         self.status_dot.setStyleSheet(
-            f"color: {'#2ECC71' if running else '#94A3B8'}; font-size: 14px;"
+            f"color: {'#34D399' if running else '#71717A'}; font-size: 13px;"
         )
 
     def _on_status_updated(self, text: str) -> None:

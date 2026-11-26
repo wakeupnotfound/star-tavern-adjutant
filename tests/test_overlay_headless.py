@@ -136,3 +136,28 @@ def test_overlay_window_geometry_state_and_signals(qapp: QApplication) -> None:
 
     overlay.close()
     assert overlay.sidebar_window.isVisible() is False
+
+
+def test_21st_dev_theme_primitives_render_offscreen(qapp: QApplication) -> None:
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QImage, QPainter, QRegion
+    from PySide6.QtWidgets import QWidget
+
+    from src.overlay.theme import BorderBeamFrame, MatchScoreBar, MetricTile, SpotlightCard
+
+    card = SpotlightCard(highlighted=True)
+    card.resize(300, 120)
+    beam = BorderBeamFrame(beam_active=True)
+    beam.resize(400, 100)
+    tile = MetricTile("晶体矿", "#38BDF8", "9/9")
+    tile.resize(110, 48)
+    bar = MatchScoreBar(score=88.0, locked=True)
+    bar.resize(260, 4)
+
+    for widget in (card, beam, tile, bar):
+        img = QImage(widget.size(), QImage.Format_ARGB32)
+        painter = QPainter(img)
+        widget.render(painter, QPoint(0, 0), QRegion(), QWidget.RenderFlag.DrawChildren)
+        painter.end()
+        assert img.width() > 0
+        widget.close()
