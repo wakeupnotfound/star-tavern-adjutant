@@ -1,0 +1,668 @@
+"""Unified on-screen recommendation engine producing OverlayAnnotation across all 6 scenes."""
+
+from __future__ import annotations
+
+from typing import Dict, List, Optional, Tuple
+
+from src.core.config import GameDataRepository
+from src.core.models import (
+    AnnotationKind,
+    Comp,
+    GamePhase,
+    HighlightLevel,
+    OverlayAnnotation,
+    OverlayState,
+    PixelRect,
+    Race,
+)
+from src.core.platform import normalized_to_pixel_rect, select_roi_profile
+from src.vision.models import DetectedBadge, DetectedPanel, PanelKind, VisionFrameResult
+
+_RACE_ZH: Dict[Race, str] = {
+    Race.PROTOSS: "神族",
+    Race.TERRAN: "人族",
+    Race.ZERG: "虫族",
+    Race.NEUTRAL: "中立",
+}
+
+
+class ChoiceAdvisor:
+    """Produces direct on-screen annotations for hero, modals, upgrades, alliance, deploy, and shop."""
+
+    def __init__(self, repo: GameDataRepository) -> None:
+        self.repo = repo
+
+    def _resolve_target_comp(self, state: OverlayState) -> Optional[Comp]:
+        if state.locked_comp_id and state.locked_comp_id in self.repo.comps_by_id:
+            return self.repo.comps_by_id[state.locked_comp_id]
+        if state.top_comps:
+            return self.repo.comps_by_id.get(state.top_comps[0].comp_id)
+        return None
+
+    @staticmethod
+    def _resolve_dominant_race(
+        vision_result: VisionFrameResult,
+        target_comp: Optional[Comp],
+        state: OverlayState,
+    ) -> Optional[Race]:
+        if state.locked_comp_id and target_comp is not None:
+            return target_comp.race
+        board_counts = {
+            r: cnt
+            for r, cnt in vision_result.snapshot.board_race_counts.items()
+            if r != Race.NEUTRAL and cnt > 0
+        }
+        if board_counts:
+            return max(board_counts.items(), key=lambda kv: kv[1])[0]
+        if target_comp is not None:
+            return target_comp.race
+        return None
+
+    def build_annotations(
+        self,
+        vision_result: VisionFrameResult,
+        state: OverlayState,
+        frame_shape: Optional[Tuple[int, int]] = None,
+    ) -> List[OverlayAnnotation]:
+        phase = vision_result.phase
+        target_comp = self._resolve_target_comp(state)
+        dom_race = self._resolve_dominant_race(vision_result, target_comp, state)
+
+        if phase == GamePhase.HERO_SELECT:
+            return self._annotate_hero_select(vision_result)
+
+        if phase != GamePhase.TAVERN_PREP:
+            return []
+
+        panels = vision_result.panels
+        if panels:
+            kind = panels[0].kind
+            if kind in {PanelKind.TRIPLE_MODAL, PanelKind.MUTATION_MODAL}:
+                return self._annotate_card_modal(panels, target_comp, dom_race)
+            if kind == PanelKind.UPGRADE_MODAL:
+                return self._annotate_upgrade_modal(panels, dom_race)
+            if kind == PanelKind.ALLIANCE_MODAL:
+                return self._annotate_alliance_modal(panels)
+
+        annotations: List[OverlayAnnotation] = []
+        if panels:
+            kind = panels[0].kind
+            if kind == PanelKind.SHOP_DETAIL:
+                annotations.extend(self._annotate_shop_detail(panels[0], target_comp, dom_race, state))
+            elif kind == PanelKind.BOARD_DETAIL:
+                annotations.extend(self._annotate_board_detail(panels[0], target_comp))
+
+        if vision_result.deploy_slot_rects:
+            annotations.extend(self._annotate_deploy_slots(vision_result, dom_race))
+
+        # Only show 3D shop badge hints / refresh action when no multi-choice modal is open.
+        annotations.extend(
+            self._annotate_shop_badges_or_refresh(
+                vision_result=vision_result,
+                target_comp=target_comp,
+                dom_race=dom_race,
+                has_shop_popup=any(p.kind == PanelKind.SHOP_DETAIL for p in panels),
+                frame_shape=frame_shape,
+            )
+        )
+        return annotations
+
+    def _annotate_hero_select(self, vision_result: VisionFrameResult) -> List[OverlayAnnotation]:
+        rect = vision_result.active_hero_rect
+        if rect is None:
+            return []
+
+        hero_id = vision_result.snapshot.hero_id
+        tier_info = self.repo.choice_catalog.hero_tiers.get(hero_id or "")
+        if tier_info:
+            tier_val = tier_info.get("tier", "A").upper()
+            level = HighlightLevel.GOLD if tier_val in {"S", "T1"} else HighlightLevel.GREEN
+            return [
+                OverlayAnnotation(
+                    kind=AnnotationKind.HERO_PICK,
+                    rect=rect,
+                    level=level,
+                    title_badge=tier_info.get("badge", "推荐指挥官"),
+                    subtitle=tier_info.get("reason", ""),
+                    rank=1,
+                    score=95.0 if level == HighlightLevel.GOLD else 80.0,
+                )
+            ]
+
+        if hero_id and hero_id in self.repo.heroes_by_id:
+            hero = self.repo.heroes_by_id[hero_id]
+            return [
+                OverlayAnnotation(
+                    kind=AnnotationKind.HERO_PICK,
+                    rect=rect,
+                    level=HighlightLevel.GREEN,
+                    title_badge=f"推荐 · {hero.name_zh}",
+                    subtitle=hero.power_desc[:26],
+                    rank=1,
+                    score=78.0,
+                )
+            ]
+
+        if vision_result.hud.hero_name:
+            return [
+                OverlayAnnotation(
+                    kind=AnnotationKind.HERO_PICK,
+                    rect=rect,
+                    level=HighlightLevel.BLUE,
+                    title_badge=f"当前查看 · {vision_result.hud.hero_name}",
+                    subtitle="确认技能契合度后点击锁定",
+                    score=60.0,
+                )
+            ]
+        return []
+
+    def _annotate_card_modal(
+        self,
+        panels: List[DetectedPanel],
+        target_comp: Optional[Comp],
+        dom_race: Optional[Race],
+    ) -> List[OverlayAnnotation]:
+        core_ids = {c.card_id: c.priority for c in target_comp.core_cards} if target_comp else {}
+        support_ids = (
+            (set(target_comp.transition_cards) | set(target_comp.flex_cards))
+            if target_comp
+            else set()
+        )
+        dom_race_str = dom_race.value if dom_race else ""
+
+        scored: List[Tuple[float, int, str, bool]] = []
+        for idx, panel in enumerate(panels):
+            if panel.card_id and panel.card_id in self.repo.cards_by_id:
+                card = self.repo.cards_by_id[panel.card_id]
+                if card.id in core_ids:
+                    score = 90.0 + core_ids[card.id] * 0.8
+                    reason = f"{card.name_zh} · 阵容核心组件"
+                    if "集结" in card.tags:
+                        reason = f"{card.name_zh} · 全场集结核心增益"
+                    elif "场强" in card.tags:
+                        reason = f"{card.name_zh} · 场强折跃核心战力"
+                    scored.append((score, idx, reason, False))
+                    continue
+
+                if card.id in support_ids:
+                    score = 80.0 + card.tier * 1.2
+                    scored.append((score, idx, f"{card.name_zh} · 体系优质补强", False))
+                    continue
+
+                if dom_race is not None and card.race == dom_race:
+                    # Check if this card is a core piece in another same-race comp (e.g. 阿塔尼斯 priority 10 vs 净化一切 9).
+                    alt_core_prio = max(
+                        (
+                            c.priority
+                            for comp in self.repo.comp_catalog.comps
+                            if comp.race == dom_race
+                            for c in comp.core_cards
+                            if c.card_id == card.id
+                        ),
+                        default=0,
+                    )
+                    if alt_core_prio > 0:
+                        score = 84.0 + alt_core_prio * 0.6
+                        reason = (
+                            f"{card.name_zh} · 全场集结额外触发"
+                            if card.id == "tavern_protoss_artanis_t6"
+                            else f"{card.name_zh} · 体系核心大核"
+                        )
+                        scored.append((score, idx, reason, False))
+                    else:
+                        score = 74.0 + card.tier * 2.0
+                        scored.append((score, idx, f"契合当前{_RACE_ZH[dom_race]}阵容", False))
+                    continue
+
+                if card.race == Race.NEUTRAL:
+                    scored.append((54.0, idx, "中立泛用补充，可兜底", False))
+                    continue
+
+                race_zh = _RACE_ZH.get(card.race, card.race.value)
+                scored.append((30.0, idx, f"{race_zh}卡牌，偏离当前主体系", False))
+                continue
+
+            # Hybrid modal item (e.g. 力大砖飞 in triple rewards)
+            merged_text = f"{panel.raw_title} {panel.raw_desc}".strip()
+            upgrade_item = self.repo.find_upgrade_by_name(merged_text)
+            if upgrade_item is not None:
+                bonus = upgrade_item.race_bonuses.get(dom_race_str, 0.0)
+                score = upgrade_item.base_score + bonus
+                is_warn = dom_race_str in upgrade_item.warning_races
+                reason = upgrade_item.summary or f"{upgrade_item.name_zh} · 通用强化"
+                if dom_race is not None and score >= 75.0:
+                    reason = f"无同族核心时优选 · {upgrade_item.summary}"
+                scored.append((score, idx, reason, is_warn))
+                continue
+
+            scored.append((35.0, idx, "通用/未知奖励项", False))
+
+        scored.sort(key=lambda item: item[0], reverse=True)
+        if not scored:
+            return []
+
+        top_score, top_idx, top_reason, top_warn = scored[0]
+        annotations: List[OverlayAnnotation] = []
+        if top_score >= 45.0:
+            annotations.append(
+                OverlayAnnotation(
+                    kind=AnnotationKind.MODAL_CHOICE,
+                    rect=panels[top_idx].rect,
+                    level=HighlightLevel.GOLD,
+                    title_badge="★ 首选推荐",
+                    subtitle=top_reason,
+                    rank=1,
+                    score=round(top_score, 1),
+                    is_warning=top_warn,
+                )
+            )
+
+        if len(scored) >= 2:
+            sec_score, sec_idx, sec_reason, sec_warn = scored[1]
+            if sec_score >= 65.0 and (top_score - sec_score) <= 18.0:
+                annotations.append(
+                    OverlayAnnotation(
+                        kind=AnnotationKind.MODAL_CHOICE,
+                        rect=panels[sec_idx].rect,
+                        level=HighlightLevel.GREEN,
+                        title_badge="次选推荐",
+                        subtitle=sec_reason,
+                        rank=2,
+                        score=round(sec_score, 1),
+                        is_warning=sec_warn,
+                    )
+                )
+
+        return annotations
+
+    def _score_upgrade_panel(
+        self,
+        panel: DetectedPanel,
+        dom_race: Optional[Race],
+    ) -> Tuple[float, str, bool]:
+        merged = f"{panel.raw_title} {panel.raw_desc}".strip()
+        dom_str = dom_race.value if dom_race else ""
+        item = self.repo.find_upgrade_by_name(merged)
+        if item is not None:
+            score = item.base_score + item.race_bonuses.get(dom_str, 0.0)
+            is_warn = dom_str in item.warning_races
+            return score, item.summary, is_warn
+
+        # Keyword heuristic fallback for unseen future upgrades
+        score = 65.0
+        reason = panel.raw_title or "通用升级效果"
+        is_warn = False
+        if "光束类武器无效" in merged and dom_race == Race.PROTOSS:
+            score = 35.0
+            reason = "对光束类武器无效，神族慎选"
+            is_warn = True
+        elif "能量强度" in merged and "护盾" in merged:
+            score = 96.0 if dom_race == Race.PROTOSS else 76.0
+            reason = "能量强度转全队护盾，神族极佳"
+        elif "伤害提高" in merged:
+            score = 88.0
+            reason = "全单位稳定增伤，泛用高收益"
+        elif "攻速提高" in merged:
+            score = 84.0
+            reason = "全单位攻速提升"
+        return score, reason, is_warn
+
+    def _annotate_upgrade_modal(
+        self,
+        panels: List[DetectedPanel],
+        dom_race: Optional[Race],
+    ) -> List[OverlayAnnotation]:
+        scored: List[Tuple[float, int, str, bool]] = []
+        for idx, panel in enumerate(panels):
+            score, reason, is_warn = self._score_upgrade_panel(panel, dom_race)
+            scored.append((score, idx, reason, is_warn))
+
+        scored.sort(key=lambda item: item[0], reverse=True)
+        annotations: List[OverlayAnnotation] = []
+        used_indices = set()
+
+        if scored and scored[0][0] >= 50.0:
+            s0, i0, r0, w0 = scored[0]
+            used_indices.add(i0)
+            annotations.append(
+                OverlayAnnotation(
+                    kind=AnnotationKind.UPGRADE_CHOICE,
+                    rect=panels[i0].rect,
+                    level=HighlightLevel.GOLD,
+                    title_badge="★ 首选推荐",
+                    subtitle=r0,
+                    rank=1,
+                    score=round(s0, 1),
+                    is_warning=w0,
+                )
+            )
+
+        if len(scored) >= 2 and scored[1][0] >= 65.0 and not scored[1][3]:
+            s1, i1, r1, w1 = scored[1]
+            used_indices.add(i1)
+            annotations.append(
+                OverlayAnnotation(
+                    kind=AnnotationKind.UPGRADE_CHOICE,
+                    rect=panels[i1].rect,
+                    level=HighlightLevel.GREEN,
+                    title_badge="次选推荐",
+                    subtitle=r1,
+                    rank=2,
+                    score=round(s1, 1),
+                    is_warning=w1,
+                )
+            )
+
+        for s, idx, reason, is_warn in scored:
+            if is_warn and idx not in used_indices:
+                annotations.append(
+                    OverlayAnnotation(
+                        kind=AnnotationKind.UPGRADE_CHOICE,
+                        rect=panels[idx].rect,
+                        level=HighlightLevel.BLUE,
+                        title_badge="慎选 · 光束无效",
+                        subtitle=reason,
+                        score=round(s, 1),
+                        is_warning=True,
+                    )
+                )
+
+        return annotations
+
+    def _annotate_alliance_modal(self, panels: List[DetectedPanel]) -> List[OverlayAnnotation]:
+        if not panels:
+            return []
+        merged = " ".join(f"{p.raw_title} {p.raw_desc}" for p in panels)
+        alliance = self.repo.find_alliance_by_name(merged)
+        summary = alliance.summary if alliance else "升本回血+后期全场变金，收益极高"
+
+        annotations: List[OverlayAnnotation] = []
+        # Highlight key milestone panel (e.g. 4 永恒奥秘)
+        milestone_panel = panels[-1]
+        for p in panels:
+            if "永恒奥秘" in p.raw_title or "变为金色" in p.raw_desc:
+                milestone_panel = p
+                break
+        annotations.append(
+            OverlayAnnotation(
+                kind=AnnotationKind.ALLIANCE_ACTION,
+                rect=milestone_panel.rect,
+                level=HighlightLevel.BLUE,
+                title_badge="关键质变 · 后期上限",
+                subtitle="16回合后全场卡牌变金",
+                score=80.0,
+            )
+        )
+
+        # Highlight the "加入联盟" button anchored beneath panels[0]
+        p0 = panels[0].rect
+        sx = p0.width / 386.0
+        sy = p0.height / 494.0
+        btn_rect = PixelRect(
+            x=max(0, p0.x + int(round(78 * sx))),
+            y=max(0, p0.y + p0.height + int(round(9 * sy))),
+            width=max(40, int(round(250 * sx))),
+            height=max(24, int(round(119 * sy))),
+        )
+        annotations.append(
+            OverlayAnnotation(
+                kind=AnnotationKind.ALLIANCE_ACTION,
+                rect=btn_rect,
+                level=HighlightLevel.GOLD,
+                title_badge="★ 推荐加入联盟",
+                subtitle=summary,
+                rank=1,
+                score=92.0,
+            )
+        )
+        return annotations
+
+    def _annotate_shop_detail(
+        self,
+        panel: DetectedPanel,
+        target_comp: Optional[Comp],
+        dom_race: Optional[Race],
+        state: OverlayState,
+    ) -> List[OverlayAnnotation]:
+        if not panel.card_id:
+            return []
+        card = self.repo.cards_by_id.get(panel.card_id)
+        if card is None:
+            return []
+
+        for hl in state.shop_highlights:
+            if hl.card_id == card.id and hl.level != HighlightLevel.NONE:
+                return [
+                    OverlayAnnotation(
+                        kind=AnnotationKind.SHOP_CARD,
+                        rect=panel.rect,
+                        level=hl.level,
+                        title_badge=f"★ {hl.badge_text}" if hl.badge_text else "★ 推荐购买",
+                        subtitle=hl.reason or f"契合{target_comp.name if target_comp else '当前阵容'}",
+                        rank=1,
+                        score=hl.score,
+                    )
+                ]
+
+        if dom_race is not None and card.race == dom_race:
+            return [
+                OverlayAnnotation(
+                    kind=AnnotationKind.SHOP_CARD,
+                    rect=panel.rect,
+                    level=HighlightLevel.GREEN,
+                    title_badge="推荐拿取 · 同族组件",
+                    subtitle=card.mechanic_hint[:24] or f"契合{_RACE_ZH[dom_race]}体系",
+                    score=68.0,
+                )
+            ]
+
+        return [
+            OverlayAnnotation(
+                kind=AnnotationKind.SHOP_CARD,
+                rect=panel.rect,
+                level=HighlightLevel.BLUE,
+                title_badge=f"查看中 · {card.name_zh}",
+                subtitle="非当前主阵容核心，按需过渡",
+                score=40.0,
+            )
+        ]
+
+    def _annotate_board_detail(
+        self,
+        panel: DetectedPanel,
+        target_comp: Optional[Comp],
+    ) -> List[OverlayAnnotation]:
+        if not panel.card_id:
+            return []
+        card = self.repo.cards_by_id.get(panel.card_id)
+        if card is None:
+            return []
+
+        is_core = bool(target_comp and any(c.card_id == card.id for c in target_comp.core_cards))
+        level = HighlightLevel.GOLD if (panel.is_golden or is_core) else HighlightLevel.GREEN
+        title = "★ 核心大核 · 保留培养" if is_core else f"场上主力 · {card.name_zh}"
+        comp_name = target_comp.name if target_comp else "当前体系"
+        subtitle = f"{comp_name}核心 · 吃满场强" if is_core else (card.mechanic_hint[:24] or "继续强化站位")
+        return [
+            OverlayAnnotation(
+                kind=AnnotationKind.SHOP_CARD,
+                rect=panel.rect,
+                level=level,
+                title_badge=title,
+                subtitle=subtitle,
+                score=85.0 if is_core else 65.0,
+            )
+        ]
+
+    @staticmethod
+    def _annotate_deploy_slots(
+        vision_result: VisionFrameResult,
+        dom_race: Optional[Race],
+    ) -> List[OverlayAnnotation]:
+        slots = vision_result.deploy_slot_rects
+        if not slots:
+            return []
+
+        board_badges = vision_result.board_badges
+        if not board_badges:
+            return [
+                OverlayAnnotation(
+                    kind=AnnotationKind.DEPLOY_SLOT,
+                    rect=slots[0],
+                    level=HighlightLevel.GREEN,
+                    title_badge="★ 推荐部署此位",
+                    subtitle="优先从最左侧槽位铺开",
+                    rank=1,
+                    score=75.0,
+                )
+            ]
+
+        slot_scores: List[Tuple[float, int, str]] = []
+        occ_thresh = max(60, slots[0].width // 2)
+        adj_dist = max(250, slots[0].width * 2)
+
+        for idx, slot in enumerate(slots):
+            scx = slot.x + slot.width // 2
+            # Check if a board badge is already sitting in this slot
+            occupied = any(abs(b.center_x - scx) <= occ_thresh for b in board_badges)
+            if occupied:
+                continue
+
+            score = 50.0
+            reason = "空余部署位"
+            # Prefer immediate right neighbor of same-race unit (for Pylon / Reactor / Egg adjacency)
+            for b in board_badges:
+                dx = scx - b.center_x
+                if 0 < dx <= adj_dist:
+                    if dom_race is not None and b.race == dom_race:
+                        bonus = 42.0 if dom_race == Race.PROTOSS else 35.0
+                        if score < 50.0 + bonus:
+                            score = 50.0 + bonus
+                            reason = (
+                                "紧贴右侧邻格 · 吃满水晶塔场强"
+                                if dom_race == Race.PROTOSS
+                                else f"紧贴右侧{_RACE_ZH[dom_race]}单位协同"
+                            )
+                    else:
+                        score = max(score, 62.0)
+                elif abs(dx) <= adj_dist and dom_race is not None and b.race == dom_race:
+                    score = max(score, 78.0)
+                    reason = f"邻近{_RACE_ZH[dom_race]}友军协同位"
+
+            # Tie-break toward leftmost free adjacent slot
+            score -= idx * 0.5
+            slot_scores.append((score, idx, reason))
+
+        if not slot_scores:
+            return []
+        slot_scores.sort(key=lambda item: item[0], reverse=True)
+        best_score, best_idx, best_reason = slot_scores[0]
+        return [
+            OverlayAnnotation(
+                kind=AnnotationKind.DEPLOY_SLOT,
+                rect=slots[best_idx],
+                level=HighlightLevel.GOLD,
+                title_badge="★ 推荐部署此位",
+                subtitle=best_reason,
+                rank=1,
+                score=round(best_score, 1),
+            )
+        ]
+
+    def _annotate_shop_badges_or_refresh(
+        self,
+        vision_result: VisionFrameResult,
+        target_comp: Optional[Comp],
+        dom_race: Optional[Race],
+        has_shop_popup: bool,
+        frame_shape: Optional[Tuple[int, int]],
+    ) -> List[OverlayAnnotation]:
+        shop_badges = vision_result.shop_badges
+        if not shop_badges:
+            return []
+
+        preferred_race = dom_race or (target_comp.race if target_comp else None)
+        has_board = any(cnt > 0 for cnt in vision_result.snapshot.board_race_counts.values())
+        annotations: List[OverlayAnnotation] = []
+
+        # Early turn with empty board: guide player to inspect starter race options
+        if not has_board:
+            candidates = [b for b in shop_badges if not b.card_id]
+            if preferred_race is not None:
+                pref_matches = [b for b in candidates if b.race == preferred_race]
+                if pref_matches:
+                    candidates = pref_matches
+            candidates.sort(key=lambda b: (b.race == Race.PROTOSS, b.tier), reverse=True)
+            for b in candidates[:1]:
+                race_zh = _RACE_ZH.get(b.race, b.race.value)
+                annotations.append(
+                    OverlayAnnotation(
+                        kind=AnnotationKind.SHOP_BADGE,
+                        rect=b.card_rect,
+                        level=HighlightLevel.BLUE,
+                        title_badge=f"推荐起手 · {race_zh}T{b.tier}",
+                        subtitle="悬停可查看卡名 · 优先找能量塔/稳血卡",
+                        score=60.0,
+                    )
+                )
+            return annotations
+
+        # Mid/late game with established board race
+        matched: List[DetectedBadge] = []
+        for b in shop_badges:
+            if b.card_id:
+                continue  # Already covered by SHOP_DETAIL popup
+            if preferred_race is not None and b.race == preferred_race:
+                matched.append(b)
+
+        if matched:
+            matched.sort(key=lambda b: (b.is_golden, b.tier), reverse=True)
+            race_zh = _RACE_ZH.get(preferred_race, "") if preferred_race else ""
+            tier_cutoff = max(3, vision_result.hud.tavern_tier - 1)
+            for idx, b in enumerate(matched[:2]):
+                is_high = b.tier >= tier_cutoff
+                level = HighlightLevel.GREEN if is_high else HighlightLevel.BLUE
+                title = (
+                    f"★ 推荐查看 · T{b.tier}{race_zh}"
+                    if is_high
+                    else f"同族过渡 · T{b.tier}{race_zh}"
+                )
+                subtitle = f"契合当前{race_zh}阵容，悬停核对卡名"
+                annotations.append(
+                    OverlayAnnotation(
+                        kind=AnnotationKind.SHOP_BADGE,
+                        rect=b.card_rect,
+                        level=level,
+                        title_badge=title,
+                        subtitle=subtitle,
+                        rank=idx + 1 if is_high else None,
+                        score=76.0 if is_high else 58.0,
+                    )
+                )
+            return annotations
+
+        # Zero matching shop badges -> suggest refreshing shop if player has minerals
+        if (
+            not has_shop_popup
+            and preferred_race is not None
+            and vision_result.hud.minerals > 0
+            and frame_shape is not None
+        ):
+            h, w = frame_shape
+            profile = select_roi_profile(self.repo.roi_bundle, w, h)
+            ref_norm = profile.hud_fields.get("refresh_button")
+            if ref_norm is not None:
+                ref_px = normalized_to_pixel_rect(ref_norm, w, h, profile.offset_x, profile.offset_y)
+                race_zh = _RACE_ZH.get(preferred_race, preferred_race.value)
+                annotations.append(
+                    OverlayAnnotation(
+                        kind=AnnotationKind.ACTION_HINT,
+                        rect=ref_px,
+                        level=HighlightLevel.BLUE,
+                        title_badge="建议刷新商店",
+                        subtitle=f"当前商店无{race_zh}适配牌",
+                        score=64.0,
+                    )
+                )
+
+        return annotations

@@ -1,0 +1,75 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,ocr,windows]"
+
+      - name: Validate data and run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python scripts/validate_data.py
+          pytest -v
+
+      - name: Build Windows EXE via PyInstaller
+        run: |
+          pyinstaller --clean --noconfirm installer/build.spec
+          xcopy /E /I /Y data dist\StarTavernAdjutant\data
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist\StarTavernAdjutant\*" -DestinationPath "dist\StarTavernAdjutant-v0.1.0-win64-portable.zip" -Force
+
+      - name: Build Inno Setup Installer (.exe)
+        shell: pwsh
+        run: |
+          if (Get-Command iscc -ErrorAction SilentlyContinue) {
+            iscc installer\setup.iss
+          } elseif (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
+            & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\setup.iss
+          } else {
+            choco install innosetup -y
+            & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\setup.iss
+          }
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: StarTavernAdjutant-Windows
+          path: |
+            dist/StarTavernAdjutant-v0.1.0-win64-portable.zip
+            dist/installer/*.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/installer/*.exe
+            dist/StarTavernAdjutant-v0.1.0-win64-portable.zip

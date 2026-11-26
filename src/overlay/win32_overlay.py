@@ -1,0 +1,123 @@
+"""Windows click-through styles and conflict-free global hotkey management."""
+
+from __future__ import annotations
+
+import logging
+import sys
+from typing import Callable, Dict, Optional
+
+logger = logging.getLogger(__name__)
+
+# Avoid StarCraft Tavern's in-game F5/F7/F8 and SC2's F10/F11/F12 hotkeys.
+DEFAULT_HOTKEYS: Dict[str, str] = {
+    "toggle_visible": "Ctrl+Shift+H",
+    "toggle_interactive": "Ctrl+Shift+I",
+    "force_recalibrate": "Ctrl+Shift+R",
+}
+
+
+def apply_win32_click_through(hwnd: int, click_through: bool) -> bool:
+    """Apply or remove WS_EX_TRANSPARENT on a Win32 HWND. Returns False off Windows."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        gwl_exstyle = -20
+        ws_ex_layered = 0x00080000
+        ws_ex_transparent = 0x00000020
+        ws_ex_noactivate = 0x08000000
+        swp_nomove = 0x0002
+        swp_nosize = 0x0001
+        swp_nozorder = 0x0004
+        swp_framechanged = 0x0020
+
+        get_style = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+        set_style = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+
+        style = int(get_style(hwnd, gwl_exstyle))
+        style |= ws_ex_layered | ws_ex_noactivate
+        if click_through:
+            style |= ws_ex_transparent
+        else:
+            style &= ~ws_ex_transparent
+
+        set_style(hwnd, gwl_exstyle, style)
+        user32.SetWindowPos(
+            hwnd,
+            0,
+            0,
+            0,
+            0,
+            0,
+            swp_nomove | swp_nosize | swp_nozorder | swp_framechanged,
+        )
+        return True
+    except Exception as exc:
+        logger.debug("apply_win32_click_through failed: %s", exc)
+        return False
+
+
+def _to_pynput_combo(human_combo: str) -> str:
+    parts = [part.strip().lower() for part in human_combo.split("+") if part.strip()]
+    mapped = []
+    for part in parts:
+        if part in {"ctrl", "control"}:
+            mapped.append("<ctrl>")
+        elif part == "shift":
+            mapped.append("<shift>")
+        elif part == "alt":
+            mapped.append("<alt>")
+        elif len(part) > 1:
+            mapped.append(f"<{part}>")
+        else:
+            mapped.append(part)
+    return "+".join(mapped)
+
+
+class GlobalHotkeyManager:
+    """Optional background global hotkey listener using pynput."""
+
+    def __init__(
+        self,
+        callbacks: Dict[str, Callable[[], None]],
+        hotkeys: Optional[Dict[str, str]] = None,
+    ) -> None:
+        self.callbacks = callbacks
+        self.hotkeys = hotkeys or dict(DEFAULT_HOTKEYS)
+        self._listener = None
+        self.active = False
+
+    def start(self) -> bool:
+        if self._listener is not None:
+            return True
+        try:
+            from pynput import keyboard  # type: ignore
+
+            mapping = {}
+            for action, cb in self.callbacks.items():
+                combo = self.hotkeys.get(action)
+                if combo:
+                    mapping[_to_pynput_combo(combo)] = cb
+            if not mapping:
+                return False
+            self._listener = keyboard.GlobalHotKeys(mapping)
+            self._listener.start()
+            self.active = True
+            return True
+        except Exception as exc:
+            logger.debug("GlobalHotkeyManager unavailable: %s", exc)
+            self._listener = None
+            self.active = False
+            return False
+
+    def stop(self) -> None:
+        if self._listener is not None:
+            try:
+                self._listener.stop()
+            except Exception:
+                pass
+            self._listener = None
+        self.active = False

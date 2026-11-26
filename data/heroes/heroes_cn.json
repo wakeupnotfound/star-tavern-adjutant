@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0.0",
+  "server": "CN",
+  "language": "zh-CN",
+  "heroes": [
+    {
+      "id": "hero_raynor",
+      "name_zh": "吉姆·雷诺",
+      "power_desc": "强化人族生化与反应堆体系",
+      "comp_affinities": {
+        "comp_terran_bio": 1.35,
+        "comp_terran_mech": 1.10
+      },
+      "template_path": "templates/heroes/hero_raynor.png"
+    },
+    {
+      "id": "hero_swann",
+      "name_zh": "罗瑞·斯旺",
+      "power_desc": "提供额外机械化科技与重工业加成",
+      "comp_affinities": {
+        "comp_terran_mech": 1.38,
+        "comp_terran_bio": 1.05
+      },
+      "template_path": "templates/heroes/hero_swann.png"
+    },
+    {
+      "id": "hero_artanis",
+      "name_zh": "阿塔尼斯",
+      "power_desc": "增强神族能量塔场强与折跃护盾",
+      "comp_affinities": {
+        "comp_protoss_colossus": 1.32,
+        "comp_protoss_sky": 1.25
+      },
+      "template_path": "templates/heroes/hero_artanis.png"
+    },
+    {
+      "id": "hero_zeratul",
+      "name_zh": "泽拉图",
+      "power_desc": "预言与高星神族关键牌搜寻能力",
+      "comp_affinities": {
+        "comp_protoss_colossus": 1.25,
+        "comp_protoss_sky": 1.25
+      },
+      "template_path": "templates/heroes/hero_zeratul.png"
+    },
+    {
+      "id": "hero_kerrigan",
+      "name_zh": "萨拉·凯瑞甘",
+      "power_desc": "加速虫群成长与高本异虫单位爆发",
+      "comp_affinities": {
+        "comp_zerg_egg_swarm": 1.35
+      },
+      "template_path": "templates/heroes/hero_kerrigan.png"
+    },
+    {
+      "id": "hero_zagara",
+      "name_zh": "扎加拉",
+      "power_desc": "强化虫族注卵孵化与单位数量膨胀",
+      "comp_affinities": {
+        "comp_zerg_egg_swarm": 1.40
+      },
+      "template_path": "templates/heroes/hero_zagara.png"
+    },
+    {
+      "id": "hero_tychus",
+      "name_zh": "泰凯斯·芬利",
+      "power_desc": "偏重高质单兵与中期生化战力",
+      "comp_affinities": {
+        "comp_terran_bio": 1.28,
+        "comp_terran_mech": 1.12
+      },
+      "template_path": "templates/heroes/hero_tychus.png"
+    },
+    {
+      "id": "hero_mengsk",
+      "name_zh": "阿克图尔斯·蒙斯克",
+      "power_desc": "前期经济运营与帝国部队统筹",
+      "comp_affinities": {
+        "comp_terran_bio": 1.20,
+        "comp_terran_mech": 1.20
+      },
+      "template_path": "templates/heroes/hero_mengsk.png"
+    },
+    {
+      "id": "hero_cyclone",
+      "name_zh": "飓风",
+      "power_desc": "目标锁定：定向搜寻卡牌，三连必发现其种族卡牌，可剔除指定种族",
+      "comp_affinities": {
+        "comp_protoss_void_pylon_gather": 1.25,
+        "comp_terran_bio": 1.20,
+        "comp_terran_mech": 1.20
+      },
+      "template_path": "templates/heroes/hero_cyclone.png"
+    }
+  ]
+}

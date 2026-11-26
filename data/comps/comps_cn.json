@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.0.0",
+  "server": "CN",
+  "language": "zh-CN",
+  "comps": [
+    {
+      "id": "comp_terran_bio",
+      "name": "人族反应堆生化流",
+      "race": "Terran",
+      "difficulty": "中",
+      "power_spike_tier": 4,
+      "synergy_tags": ["生化", "反应堆", "高频攻击"],
+      "core_cards": [
+        { "card_id": "terran_reactor_t3", "min_count": 1, "priority": 9 },
+        { "card_id": "terran_marine_t4", "min_count": 2, "priority": 10 },
+        { "card_id": "terran_tychus_t5", "min_count": 1, "priority": 10 }
+      ],
+      "transition_cards": [
+        "terran_reaper_t1",
+        "terran_medic_t2",
+        "terran_marauder_t3"
+      ],
+      "flex_cards": [
+        "terran_siege_tank_t4",
+        "neutral_amon_collector_t3",
+        "tavern_terran_warfield_t6",
+        "tavern_terran_raiders_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "劫掠者 / 前排肉盾", "reason": "率先入场承伤保护脆皮枪兵" },
+        { "slot": 2, "role": "反应堆 + 机枪兵", "reason": "确保机枪兵吃满反应堆双倍铺场" },
+        { "slot": 3, "role": "医疗兵 + 泰凯斯", "reason": "后置提供治疗续航与终结火力" }
+      ],
+      "tips": "一到三本用死神+医疗兵+劫掠者稳血，四本优先搜机枪兵和反应堆组件，五本补泰凯斯成型。"
+    },
+    {
+      "id": "comp_terran_mech",
+      "name": "人族科技实验室机械化",
+      "race": "Terran",
+      "difficulty": "中偏高",
+      "power_spike_tier": 5,
+      "synergy_tags": ["机械", "科技实验室", "重工业"],
+      "core_cards": [
+        { "card_id": "terran_crossfire_t4", "min_count": 1, "priority": 10 },
+        { "card_id": "terran_siege_tank_t4", "min_count": 2, "priority": 9 },
+        { "card_id": "terran_thor_t5", "min_count": 1, "priority": 10 }
+      ],
+      "transition_cards": [
+        "terran_scv_t1",
+        "terran_hellion_t2"
+      ],
+      "flex_cards": [
+        "terran_battlecruiser_t6",
+        "neutral_amon_collector_t3"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "雷神 / 重装前排", "reason": "先入场吃第一波集火" },
+        { "slot": 2, "role": "交叉火力组件", "reason": "居中触发科技实验室重工业增益" },
+        { "slot": 3, "role": "攻城坦克 / 大和舰", "reason": "后排安全倾泻炮火" }
+      ],
+      "tips": "前期靠SCV和恶火度过弱势期，四本找到交叉火力与坦克后发力，五六本补雷神与战列巡洋舰。"
+    },
+    {
+      "id": "comp_protoss_colossus",
+      "name": "神族能量塔火巨像",
+      "race": "Protoss",
+      "difficulty": "中",
+      "power_spike_tier": 5,
+      "synergy_tags": ["能量塔", "场强", "AOE"],
+      "core_cards": [
+        { "card_id": "protoss_power_center_t2", "min_count": 1, "priority": 10 },
+        { "card_id": "protoss_colossus_t5", "min_count": 2, "priority": 10 },
+        { "card_id": "protoss_archon_t5", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "protoss_zealot_t1",
+        "protoss_stalker_t2",
+        "protoss_immortal_t3"
+      ],
+      "flex_cards": [
+        "protoss_voidray_t4",
+        "neutral_amon_collector_t3"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "供能中心（能量塔）", "reason": "占住基准场强位并辐射右侧邻格" },
+        { "slot": 2, "role": "火巨像", "reason": "紧贴供能中心吃满场强触发高额AOE" },
+        { "slot": 3, "role": "高阶圣堂武士 / 不朽者", "reason": "补足灵能与前排坦度" }
+      ],
+      "tips": "二本尽早拿供能中心配合叉子/追猎过渡，保证场强不断档，五本猛搜火巨像与白球。"
+    },
+    {
+      "id": "comp_protoss_sky",
+      "name": "神族黄金舰队",
+      "race": "Protoss",
+      "difficulty": "高",
+      "power_spike_tier": 6,
+      "synergy_tags": ["舰队", "折跃", "拦截机"],
+      "core_cards": [
+        { "card_id": "protoss_voidray_t4", "min_count": 2, "priority": 9 },
+        { "card_id": "protoss_carrier_t6", "min_count": 2, "priority": 10 },
+        { "card_id": "protoss_power_center_t2", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "protoss_zealot_t1",
+        "protoss_stalker_t2",
+        "protoss_immortal_t3"
+      ],
+      "flex_cards": [
+        "protoss_archon_t5",
+        "neutral_amon_collector_t3"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "不朽者 / 狂热者", "reason": "地面前排吸引火力" },
+        { "slot": 2, "role": "供能中心 + 虚空辉光舰", "reason": "确保折跃增幅与持续激光输出" },
+        { "slot": 3, "role": "航空母舰", "reason": "压轴入场放出满编拦截机收割" }
+      ],
+      "tips": "高费上限流派，四本先用虚空辉光舰稳住战力，经济健康再快速跳六本追航空母舰。"
+    },
+    {
+      "id": "comp_zerg_egg_swarm",
+      "name": "虫族注卵孵化虫群",
+      "race": "Zerg",
+      "difficulty": "中",
+      "power_spike_tier": 4,
+      "synergy_tags": ["注卵", "孵化", "虫群"],
+      "core_cards": [
+        { "card_id": "zerg_queen_t3", "min_count": 1, "priority": 10 },
+        { "card_id": "zerg_hydralisk_t3", "min_count": 2, "priority": 9 },
+        { "card_id": "zerg_mutalisk_t4", "min_count": 1, "priority": 8 },
+        { "card_id": "zerg_ultralisk_t6", "min_count": 1, "priority": 9 }
+      ],
+      "transition_cards": [
+        "zerg_zergling_t1",
+        "zerg_roach_t2"
+      ],
+      "flex_cards": [
+        "zerg_lurker_t5",
+        "neutral_amon_collector_t3"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "左侧虫族载体（蟑螂/雷兽）", "reason": "位于注卵位左侧接收孵化翻倍" },
+        { "slot": 2, "role": "注卵虫后 / 卵位", "reason": "放在两张虫族卡牌中间触发翻倍" },
+        { "slot": 3, "role": "右侧输出虫族（刺蛇/异龙）", "reason": "位于注卵位右侧同步暴兵" }
+      ],
+      "tips": "核心在于购买入场顺序：先下左侧虫族卡，再留注卵位，最后下右侧主力虫族，实现双边滚雪球。"
+    },
+    {
+      "id": "comp_protoss_void_pylon_gather",
+      "name": "神族虚空水晶集结流",
+      "race": "Protoss",
+      "difficulty": "中",
+      "power_spike_tier": 5,
+      "synergy_tags": ["能量塔", "场强", "集结", "虚空水晶塔"],
+      "core_cards": [
+        { "card_id": "tavern_protoss_power_plant_t1", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_protoss_golden_armada_t5", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_protoss_purify_all_t6", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_protoss_artanis_t6", "min_count": 1, "priority": 10 }
+      ],
+      "transition_cards": [
+        "tavern_protoss_blade_of_aiur_t1",
+        "protoss_zealot_t1",
+        "protoss_power_center_t2"
+      ],
+      "flex_cards": [
+        "tavern_neutral_death_grip_t6",
+        "protoss_colossus_t5"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "发电站 / 虚空水晶塔载体", "reason": "将普通水晶塔转为虚空水晶塔持续叠高场强" },
+        { "slot": 2, "role": "黄金舰队 / 净化一切", "reason": "吃满场强触发集结(5)/(7)与折跃巨像" },
+        { "slot": 3, "role": "阿塔尼斯", "reason": "回合末让所有集结卡牌额外触发一次集结" }
+      ],
+      "tips": "一本抓发电站与艾尔之刃把水晶塔转为虚空水晶塔，五本拿黄金舰队，六本找阿塔尼斯与净化一切。"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0.0",
+  "server": "CN",
+  "language": "zh-CN",
+  "upgrades": [
+    {
+      "id": "upg_shield_charge",
+      "name_zh": "护盾充能",
+      "aliases": ["护盾充能"],
+      "keywords": ["能量强度", "护盾"],
+      "base_score": 84.0,
+      "race_bonuses": {
+        "Protoss": 16.0
+      },
+      "tags": ["能量强度", "护盾"],
+      "summary": "按能量强度全队加护盾，神族高场强极佳"
+    },
+    {
+      "id": "upg_searing_strike",
+      "name_zh": "灼热打击",
+      "aliases": ["灼热打击"],
+      "keywords": ["伤害提高20%"],
+      "base_score": 86.0,
+      "race_bonuses": {
+        "Terran": 6.0,
+        "Protoss": 6.0,
+        "Zerg": 6.0
+      },
+      "tags": ["伤害"],
+      "summary": "全单位伤害+20%，通用高收益"
+    },
+    {
+      "id": "upg_em_accelerator",
+      "name_zh": "电磁加速器",
+      "aliases": ["电磁加速器"],
+      "keywords": ["攻速提高20%"],
+      "base_score": 82.0,
+      "race_bonuses": {
+        "Terran": 8.0,
+        "Zerg": 6.0
+      },
+      "tags": ["攻速"],
+      "summary": "全单位攻速+20%，稳定提升输出"
+    },
+    {
+      "id": "upg_brute_force_flight",
+      "name_zh": "力大砖飞",
+      "aliases": ["力大砖飞"],
+      "keywords": ["地面单位变为空中单位", "不会被强制落地"],
+      "base_score": 76.0,
+      "race_bonuses": {
+        "Protoss": 10.0,
+        "Terran": 8.0
+      },
+      "tags": ["空军", "升空"],
+      "summary": "地面转空中防被集火，通用功能强"
+    },
+    {
+      "id": "upg_void_crystal",
+      "name_zh": "虚空水晶",
+      "aliases": ["虚空水晶"],
+      "keywords": ["光束类武器无效"],
+      "base_score": 58.0,
+      "race_bonuses": {
+        "Protoss": -22.0
+      },
+      "tags": ["攻速", "光束无效"],
+      "summary": "对光束类武器无效，神族慎选",
+      "warning_races": ["Protoss"]
+    }
+  ],
+  "alliances": [
+    {
+      "id": "alliance_ancient_lore",
+      "name_zh": "古老学识",
+      "aliases": ["古老学识"],
+      "keywords": ["虔信者", "痛定思痛", "探寻真理", "永恒奥秘"],
+      "base_score": 88.0,
+      "race_bonuses": {},
+      "tags": ["联盟科技", "升本回血", "全场变金"],
+      "summary": "升本回血+16回合全场变金，上限极高"
+    }
+  ],
+  "hero_tiers": {
+    "hero_cyclone": {
+      "tier": "S",
+      "badge": "★ T1 强力推荐 · 定向搜牌",
+      "reason": "三连必出同族，极易单族成型"
+    },
+    "hero_artanis": {
+      "tier": "S",
+      "badge": "★ T1 推荐 · 神族场强核心",
+      "reason": "强化能量塔场强与折跃护盾"
+    },
+    "hero_raynor": {
+      "tier": "A",
+      "badge": "推荐指挥官 · 人族生化",
+      "reason": "强化生化与反应堆体系"
+    },
+    "hero_kerrigan": {
+      "tier": "A",
+      "badge": "推荐指挥官 · 虫群爆发",
+      "reason": "加速虫群成长与高本异虫"
+    }
+  }
+}
