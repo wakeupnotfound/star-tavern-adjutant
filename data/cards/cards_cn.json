@@ -682,6 +682,50 @@
       "tags": ["重型", "中立大核", "AOE"],
       "mechanic_hint": "高面板中立重装机甲，搭配死亡之握与中立经济体系压轴终结",
       "template_path": "templates/cards/tavern_neutral_odin_t6.png"
+    },
+    {
+      "id": "tavern_terran_treasure_raider_t2",
+      "name_zh": "挖宝奇兵",
+      "name_en": "Treasure Raider",
+      "aliases": ["挖宝奇兵"],
+      "tier": 2,
+      "race": "Terran",
+      "tags": ["任务", "经济", "反应堆"],
+      "mechanic_hint": "刷新5次完成任务后发现同酒馆等级卡牌，前期过渡配合反应堆极佳",
+      "template_path": "templates/cards/tavern_terran_treasure_raider_t2.png"
+    },
+    {
+      "id": "tavern_terran_clone_center_t2",
+      "name_zh": "复制中心",
+      "name_en": "Cloning Center",
+      "aliases": ["复制中心"],
+      "tier": 2,
+      "race": "Terran",
+      "tags": ["生化", "反应堆", "快速生产"],
+      "mechanic_hint": "二本人族强力反应堆过渡牌，快速生产高星人族机械/生化单位",
+      "template_path": "templates/cards/tavern_terran_clone_center_t2.png"
+    },
+    {
+      "id": "tavern_zerg_hatch_roach_t2",
+      "name_zh": "孵化蟑螂",
+      "name_en": "Hatch Roaches",
+      "aliases": ["孵化蟑螂"],
+      "tier": 2,
+      "race": "Zerg",
+      "tags": ["虫群", "孵化"],
+      "mechanic_hint": "每回合结束时孵化蟑螂与破坏者，虫族二本稳血过渡卡",
+      "template_path": "templates/cards/tavern_zerg_hatch_roach_t2.png"
+    },
+    {
+      "id": "tavern_protoss_dragoon_corps_t2",
+      "name_zh": "龙骑兵团",
+      "name_en": "Dragoon Corps",
+      "aliases": ["龙骑兵团"],
+      "tier": 2,
+      "race": "Protoss",
+      "tags": ["折跃", "能量塔"],
+      "mechanic_hint": "每回合获得零件，出售时折跃海量龙骑士，神族折跃/场强优质二本牌",
+      "template_path": "templates/cards/tavern_protoss_dragoon_corps_t2.png"
     }
   ]
 }

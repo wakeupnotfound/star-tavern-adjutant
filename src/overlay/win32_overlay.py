@@ -87,6 +87,42 @@ def apply_win32_click_through(hwnd: int, click_through: bool) -> bool:
         return False
 
 
+def apply_win32_exclude_from_capture(hwnd: int, exclude: bool = True) -> bool:
+    """Hide our overlay HWND from screen capture (WDA_EXCLUDEFROMCAPTURE) while keeping it visible to the user."""
+    if (
+        sys.platform != "win32"
+        or not hwnd
+        or os.environ.get("QT_QPA_PLATFORM", "").lower() == "offscreen"
+    ):
+        return False
+
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        hwnd_arg = wintypes.HWND(hwnd)
+        user32.IsWindow.argtypes = [wintypes.HWND]
+        user32.IsWindow.restype = wintypes.BOOL
+        if not user32.IsWindow(hwnd_arg):
+            return False
+
+        wda_exclude_from_capture = 0x00000011
+        wda_none = 0x00000000
+        user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
+        user32.SetWindowDisplayAffinity.restype = wintypes.BOOL
+        ok = bool(
+            user32.SetWindowDisplayAffinity(
+                hwnd_arg,
+                wintypes.DWORD(wda_exclude_from_capture if exclude else wda_none),
+            )
+        )
+        return ok
+    except Exception as exc:
+        logger.debug("apply_win32_exclude_from_capture failed: %s", exc)
+        return False
+
+
 def _to_pynput_combo(human_combo: str) -> str:
     parts = [part.strip().lower() for part in human_combo.split("+") if part.strip()]
     mapped = []

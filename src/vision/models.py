@@ -48,6 +48,7 @@ class DetectedPanel(BaseModel):
 
 class HudReadout(BaseModel):
     tavern_tier: int = Field(default=1, ge=1, le=6)
+    upgrade_cost: Optional[int] = None
     round_num: int = Field(default=1, ge=1)
     minerals: int = Field(default=0, ge=0)
     minerals_max: int = Field(default=0, ge=0)

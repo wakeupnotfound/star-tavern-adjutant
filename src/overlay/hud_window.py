@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 from src.core.models import OverlayAnnotation, OverlayState, PixelRect
 from src.core.platform import WindowGeometry
 from src.overlay.widgets import ShopHighlightLayer, TacticalSidebar
-from src.overlay.win32_overlay import apply_win32_click_through
+from src.overlay.win32_overlay import apply_win32_click_through, apply_win32_exclude_from_capture
 from src.vision.models import DetectedBadge, VisionFrameResult
 from src.vision.pipeline import VisionPipeline
 
@@ -152,17 +152,19 @@ class OverlayWindow(QWidget):
             self.setAttribute(Qt.WA_TransparentForMouseEvents, False)
             return
 
-        # Full-screen highlight overlay is ALWAYS click-through.
+        # Full-screen highlight overlay is ALWAYS click-through & excluded from screen capture.
         self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         main_hwnd = int(self.winId()) if self.winId() else 0
         apply_win32_click_through(main_hwnd, click_through=True)
+        apply_win32_exclude_from_capture(main_hwnd, exclude=True)
 
-        # Sidebar window toggles between clickable (default) and click-through (locked).
+        # Sidebar window toggles between clickable (default) and click-through (locked), always excluded from capture.
         self.sidebar_window.setAttribute(
             Qt.WA_TransparentForMouseEvents, not self._interactive_mode
         )
         sb_hwnd = int(self.sidebar_window.winId()) if self.sidebar_window.winId() else 0
         apply_win32_click_through(sb_hwnd, click_through=not self._interactive_mode)
+        apply_win32_exclude_from_capture(sb_hwnd, exclude=True)
 
     def resizeEvent(self, event) -> None:  # type: ignore[override]
         super().resizeEvent(event)

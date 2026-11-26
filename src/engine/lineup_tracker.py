@@ -23,6 +23,16 @@ _OCCLUDING_MODALS = {
 }
 
 
+_MODE_TEXT_STOPWORDS = ("作战", "模式", "沙盒", "单人", "自定义", "兵种", "选择", "娱乐")
+
+
+def _looks_like_hero_name(text: str) -> bool:
+    cleaned = text.strip()
+    if not cleaned or len(cleaned) > 6:
+        return False
+    return not any(tok in cleaned for tok in _MODE_TEXT_STOPWORDS)
+
+
 class MatchLineupTracker:
     """Remembers the player's current match lineup even when 2D choice modals obscure the board."""
 
@@ -91,7 +101,7 @@ class MatchLineupTracker:
                 self.hero_id = snap.hero_id
                 hero = self.repo.heroes_by_id.get(snap.hero_id)
                 self.hero_name = hero.name_zh if hero else result.hud.hero_name
-            elif result.hud.hero_name and not self.hero_name:
+            elif result.hud.hero_name and not self.hero_name and _looks_like_hero_name(result.hud.hero_name):
                 self.hero_name = result.hud.hero_name
             enriched_snap = snap.model_copy(
                 update={

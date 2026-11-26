@@ -440,6 +440,17 @@ class TacticalSidebar(QFrame):
         metrics_row.addWidget(self.power_tile, 1)
         body_layout.addLayout(metrics_row)
 
+        # Tavern upgrade timing pill banner
+        self.upgrade_banner = QLabel("升 T2 需 5 矿 · 备战自动评估升本时机")
+        self.upgrade_banner.setWordWrap(True)
+        self.upgrade_banner.setFont(ui_font(10, bold=True))
+        self.upgrade_banner.setStyleSheet(
+            "padding: 5px 9px; border-radius: 8px; "
+            "background-color: rgba(24, 24, 29, 215); color: #A1A1AA; "
+            "border: 1px solid rgba(255, 255, 255, 18);"
+        )
+        body_layout.addWidget(self.upgrade_banner)
+
         # Scroll area holding lineup + detection + comps + pool
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -697,6 +708,24 @@ class TacticalSidebar(QFrame):
         self.minerals_tile.set_value(f"{state.minerals}/{state.minerals_max}")
         self.gas_tile.set_value(f"{state.gas}/{state.gas_max}")
         self.power_tile.set_value(f"{state.combat_power}")
+
+        upg_text = state.upgrade_advice or (
+            f"酒馆 T{state.tavern_tier}"
+            + (f" · 升本费用 {state.upgrade_cost}" if state.upgrade_cost else "")
+        )
+        self.upgrade_banner.setText(upg_text)
+        if state.should_upgrade_now:
+            self.upgrade_banner.setStyleSheet(
+                "padding: 5px 9px; border-radius: 8px; "
+                "background-color: rgba(251, 191, 36, 36); color: #FDE68A; "
+                "border: 1px solid rgba(251, 191, 36, 150);"
+            )
+        else:
+            self.upgrade_banner.setStyleSheet(
+                "padding: 5px 9px; border-radius: 8px; "
+                "background-color: rgba(24, 24, 29, 215); color: #A1A1AA; "
+                "border: 1px solid rgba(255, 255, 255, 18);"
+            )
 
         self.lineup_detail.setText(
             state.current_lineup_summary or "空场开局 · 买牌部署后自动记忆当前阵容"

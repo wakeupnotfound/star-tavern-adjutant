@@ -67,6 +67,7 @@ def _enrich_overlay_state(
             "highlight_rects": highlight_rects,
             "detected_badges_summary": badges_summary,
             "current_lineup_summary": lineup_summary or state.current_lineup_summary,
+            "upgrade_cost": vision_result.hud.upgrade_cost,
             "active_panel_title": active_title,
             "active_modal_kind": active_modal,
             "parse_latency_ms": vision_result.latency_ms,
@@ -79,12 +80,20 @@ def _enrich_overlay_state(
         }
     )
     if choice_advisor is not None:
+        should_upg, upg_msg, _ = choice_advisor.advise_tavern_upgrade(vision_result, enriched)
         annotations = choice_advisor.build_annotations(
             vision_result,
             enriched,
             frame_shape=frame_shape,
         )
-        enriched = enriched.model_copy(update={"annotations": annotations})
+        enriched = enriched.model_copy(
+            update={
+                "should_upgrade_now": should_upg,
+                "upgrade_advice": upg_msg,
+                "upgrade_cost": choice_advisor.resolve_upgrade_cost(vision_result),
+                "annotations": annotations,
+            }
+        )
     return enriched
 
 

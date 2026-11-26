@@ -26,11 +26,116 @@ _RACE_ZH: Dict[Race, str] = {
 }
 
 
+_DEFAULT_UPGRADE_COST: Dict[int, int] = {
+    1: 5,
+    2: 7,
+    3: 8,
+    4: 10,
+    5: 11,
+}
+
+_OCCLUDING_MODAL_KINDS = {
+    PanelKind.TRIPLE_MODAL,
+    PanelKind.MUTATION_MODAL,
+    PanelKind.UPGRADE_MODAL,
+    PanelKind.ALLIANCE_MODAL,
+}
+
+_TERRAN_KEYWORDS = (
+    "反应堆", "科技实验室", "陆战队员", "机枪", "坦克", "解放", "大和",
+    "响尾蛇", "幽魂", "歌莉娅", "劫掠者", "医疗兵", "雷神", "恶火", "人族",
+)
+_PROTOSS_KEYWORDS = (
+    "水晶塔", "虚空水晶塔", "折跃", "集结", "能量强度", "使徒", "追猎",
+    "龙骑", "狂热者", "巨像", "不朽", "执政官", "航母", "神族",
+)
+_ZERG_KEYWORDS = (
+    "孵化", "注卵", "虫卵", "异虫", "蟑螂", "破坏者", "刺蛇",
+    "异龙", "雷兽", "跳虫", "潜伏者", "腐化", "虫族",
+)
+
+
 class ChoiceAdvisor:
-    """Produces direct on-screen annotations for hero, modals, upgrades, alliance, deploy, and shop."""
+    """Produces direct on-screen annotations for hero, modals, upgrades, alliance, deploy, upgrade button, and shop."""
 
     def __init__(self, repo: GameDataRepository) -> None:
         self.repo = repo
+
+    def resolve_upgrade_cost(self, vision_result: VisionFrameResult) -> Optional[int]:
+        tier = vision_result.hud.tavern_tier
+        if tier >= 6:
+            return 0
+        if vision_result.hud.upgrade_cost is not None:
+            return vision_result.hud.upgrade_cost
+        return _DEFAULT_UPGRADE_COST.get(tier)
+
+    def advise_tavern_upgrade(
+        self,
+        vision_result: VisionFrameResult,
+        state: OverlayState,
+    ) -> Tuple[bool, str, str]:
+        """Return (should_upgrade_now, sidebar_summary, upgrade_button_subtitle)."""
+        if vision_result.phase != GamePhase.TAVERN_PREP:
+            return False, "进入备战阶段后自动评估升本时机", ""
+
+        tier = vision_result.hud.tavern_tier
+        if tier >= 6:
+            return False, "酒馆已满级 T6 · 专注搜 6 星核心与三连", ""
+
+        cost = self.resolve_upgrade_cost(vision_result)
+        if cost is None:
+            return False, f"当前 T{tier} · 等待识别升本费用", ""
+
+        minerals = vision_result.hud.minerals
+        round_num = vision_result.hud.round_num
+        board_units = max(
+            len(vision_result.snapshot.self_board),
+            sum(vision_result.snapshot.board_race_counts.values()),
+            len(vision_result.board_badges),
+        )
+        target_comp = self._resolve_target_comp(state)
+        target_spike = target_comp.power_spike_tier if target_comp else 5
+
+        if minerals < cost:
+            need = cost - minerals
+            return (
+                False,
+                f"升 T{tier + 1} 需 {cost} 矿（还差 {need} 矿）· 先买牌稳血",
+                "",
+            )
+
+        rich_overflow = minerals >= (cost + 3)
+        cheap_discount = cost <= (3 + tier)
+        tempo_ready = False
+        if tier == 1:
+            tempo_ready = round_num >= 2 or board_units >= 1 or minerals >= cost + 2
+        elif tier == 2:
+            tempo_ready = round_num >= 4 or board_units >= 3 or cheap_discount
+        elif tier == 3:
+            tempo_ready = round_num >= 6 or cheap_discount or (target_spike >= 4 and board_units >= 4)
+        elif tier == 4:
+            tempo_ready = round_num >= 8 or cheap_discount or (target_spike >= 5 and board_units >= 5)
+        elif tier == 5:
+            tempo_ready = round_num >= 10 or cheap_discount or (target_spike >= 6 and board_units >= 5)
+
+        if rich_overflow or cheap_discount or tempo_ready:
+            rem = minerals - cost
+            reason = (
+                f"费{cost}矿 · 经济富余(余{rem}矿)"
+                if rich_overflow
+                else f"费{cost}矿 · 节奏达标，速升抢高星卡"
+            )
+            return (
+                True,
+                f"▲ 建议立即升本 T{tier}→T{tier + 1}（费{cost}矿 · 余{rem}矿）",
+                reason,
+            )
+
+        return (
+            False,
+            f"可升 T{tier + 1}（费{cost}矿）· 建议先补战力稳血再升",
+            "",
+        )
 
     def _resolve_target_comp(self, state: OverlayState) -> Optional[Comp]:
         if state.locked_comp_id and state.locked_comp_id in self.repo.comps_by_id:
@@ -95,7 +200,7 @@ class ChoiceAdvisor:
         if vision_result.deploy_slot_rects:
             annotations.extend(self._annotate_deploy_slots(vision_result, dom_race))
 
-        # Only show 3D shop badge hints / refresh action when no multi-choice modal is open.
+        # Only show 3D shop badge hints / refresh action / upgrade hint when no multi-choice modal is open.
         annotations.extend(
             self._annotate_shop_badges_or_refresh(
                 vision_result=vision_result,
@@ -105,6 +210,29 @@ class ChoiceAdvisor:
                 frame_shape=frame_shape,
             )
         )
+
+        if frame_shape is not None and not vision_result.deploy_slot_rects:
+            should_upg, _msg, upg_sub = self.advise_tavern_upgrade(vision_result, state)
+            if should_upg:
+                h, w = frame_shape
+                profile = select_roi_profile(self.repo.roi_bundle, w, h)
+                upg_norm = profile.hud_fields.get("upgrade_button")
+                if upg_norm is not None:
+                    upg_px = normalized_to_pixel_rect(
+                        upg_norm, w, h, profile.offset_x, profile.offset_y
+                    )
+                    tier = vision_result.hud.tavern_tier
+                    annotations.append(
+                        OverlayAnnotation(
+                            kind=AnnotationKind.ACTION_HINT,
+                            rect=upg_px,
+                            level=HighlightLevel.GOLD,
+                            title_badge=f"★ 建议升本 T{tier}→T{tier + 1}",
+                            subtitle=upg_sub,
+                            rank=1,
+                            score=88.0,
+                        )
+                    )
         return annotations
 
     def _annotate_hero_select(self, vision_result: VisionFrameResult) -> List[OverlayAnnotation]:
@@ -155,6 +283,63 @@ class ChoiceAdvisor:
                 )
             ]
         return []
+
+    @staticmethod
+    def _infer_unknown_card_score(
+        panel: DetectedPanel,
+        target_comp: Optional[Comp],
+        dom_race: Optional[Race],
+    ) -> Tuple[float, str]:
+        merged = f"{panel.raw_title} {panel.raw_desc}".strip()
+        terran_hits = sum(1 for kw in _TERRAN_KEYWORDS if kw in merged)
+        protoss_hits = sum(1 for kw in _PROTOSS_KEYWORDS if kw in merged)
+        zerg_hits = sum(1 for kw in _ZERG_KEYWORDS if kw in merged)
+
+        inferred_race: Optional[Race] = None
+        best_hits = max(terran_hits, protoss_hits, zerg_hits)
+        if best_hits > 0:
+            if terran_hits == best_hits:
+                inferred_race = Race.TERRAN
+            elif protoss_hits == best_hits:
+                inferred_race = Race.PROTOSS
+            else:
+                inferred_race = Race.ZERG
+
+        synergy_tags = set(target_comp.synergy_tags) if target_comp else set()
+        synergy_bonus = 0.0
+        synergy_note = ""
+        if "反应堆" in merged and ("反应堆" in synergy_tags or dom_race == Race.TERRAN):
+            synergy_bonus += 10.0
+            synergy_note = "反应堆组件"
+        elif "折跃" in merged and ("折跃" in synergy_tags or dom_race == Race.PROTOSS):
+            synergy_bonus += 10.0
+            synergy_note = "折跃协同"
+        elif ("水晶塔" in merged or "能量强度" in merged) and dom_race == Race.PROTOSS:
+            synergy_bonus += 10.0
+            synergy_note = "水晶塔场强"
+        elif ("孵化" in merged or "注卵" in merged) and dom_race == Race.ZERG:
+            synergy_bonus += 10.0
+            synergy_note = "孵化铺场"
+        elif "任务" in merged or "发现" in merged:
+            synergy_bonus += 6.0
+            synergy_note = "任务/发现经济"
+
+        if "避免一次死亡" in merged:
+            return 80.0, "免死保命词条，防暴毙兜底"
+
+        if dom_race is not None and inferred_race == dom_race:
+            score = min(86.0, 70.0 + synergy_bonus)
+            detail = f"含{synergy_note}" if synergy_note else "单位属性适配"
+            return score, f"契合当前{_RACE_ZH[dom_race]} · {detail}"
+
+        if inferred_race is not None and dom_race is None:
+            score = min(80.0, 62.0 + synergy_bonus + best_hits * 2.0)
+            return score, f"{_RACE_ZH[inferred_race]}单位卡 · {synergy_note or '优质开局过渡'}"
+
+        if synergy_note:
+            return 60.0 + synergy_bonus * 0.5, f"功能增益 · {synergy_note}"
+
+        return 46.0, "通用备选 · 可按需过渡"
 
     def _annotate_card_modal(
         self,
@@ -222,7 +407,7 @@ class ChoiceAdvisor:
                 scored.append((30.0, idx, f"{race_zh}卡牌，偏离当前主体系", False))
                 continue
 
-            # Hybrid modal item (e.g. 力大砖飞 in triple rewards)
+            # Hybrid modal item (e.g. 力大砖飞 / 重构之壳 in triple rewards)
             merged_text = f"{panel.raw_title} {panel.raw_desc}".strip()
             upgrade_item = self.repo.find_upgrade_by_name(merged_text)
             if upgrade_item is not None:
@@ -235,27 +420,28 @@ class ChoiceAdvisor:
                 scored.append((score, idx, reason, is_warn))
                 continue
 
-            scored.append((35.0, idx, "通用/未知奖励项", False))
+            inferred_score, inferred_reason = self._infer_unknown_card_score(
+                panel, target_comp, dom_race
+            )
+            scored.append((inferred_score, idx, inferred_reason, False))
 
         scored.sort(key=lambda item: item[0], reverse=True)
         if not scored:
             return []
 
         top_score, top_idx, top_reason, top_warn = scored[0]
-        annotations: List[OverlayAnnotation] = []
-        if top_score >= 45.0:
-            annotations.append(
-                OverlayAnnotation(
-                    kind=AnnotationKind.MODAL_CHOICE,
-                    rect=panels[top_idx].rect,
-                    level=HighlightLevel.GOLD,
-                    title_badge="★ 首选推荐",
-                    subtitle=top_reason,
-                    rank=1,
-                    score=round(top_score, 1),
-                    is_warning=top_warn,
-                )
+        annotations: List[OverlayAnnotation] = [
+            OverlayAnnotation(
+                kind=AnnotationKind.MODAL_CHOICE,
+                rect=panels[top_idx].rect,
+                level=HighlightLevel.GOLD,
+                title_badge="★ 首选推荐",
+                subtitle=top_reason,
+                rank=1,
+                score=round(top_score, 1),
+                is_warning=top_warn,
             )
+        ]
 
         if len(scored) >= 2:
             sec_score, sec_idx, sec_reason, sec_warn = scored[1]
@@ -450,19 +636,24 @@ class ChoiceAdvisor:
                     kind=AnnotationKind.SHOP_CARD,
                     rect=panel.rect,
                     level=HighlightLevel.GREEN,
-                    title_badge="推荐拿取 · 同族组件",
+                    title_badge="可拿过渡 · 同族组件",
                     subtitle=card.mechanic_hint[:24] or f"契合{_RACE_ZH[dom_race]}体系",
                     score=68.0,
                 )
             ]
 
+        skip_sub = (
+            f"当前走{_RACE_ZH[dom_race]}体系，非核心可不拿"
+            if dom_race is not None
+            else "非主阵容核心，按需打工过渡"
+        )
         return [
             OverlayAnnotation(
                 kind=AnnotationKind.SHOP_CARD,
                 rect=panel.rect,
                 level=HighlightLevel.BLUE,
-                title_badge=f"查看中 · {card.name_zh}",
-                subtitle="非当前主阵容核心，按需过渡",
+                title_badge="可跳过 · 非当前阵容",
+                subtitle=skip_sub,
                 score=40.0,
             )
         ]

@@ -111,20 +111,15 @@ class _VisionWorker(QThread):
                 return
             enriched_vis = self.lineup_tracker.update_and_enrich(self._last_result)
             raw_state = self.engine.evaluate(enriched_vis.snapshot, top_k=6)
-            annotations = self.choice_advisor.build_annotations(
-                enriched_vis,
-                raw_state,
-                frame_shape=self._last_shape,
-            )
             from src.app import _enrich_overlay_state
 
             enriched = _enrich_overlay_state(
                 raw_state,
                 enriched_vis,
-                choice_advisor=None,
+                choice_advisor=self.choice_advisor,
                 frame_shape=self._last_shape,
                 lineup_summary=self.lineup_tracker.format_summary(),
-            ).model_copy(update={"annotations": annotations})
+            )
         self.frameProcessed.emit(geom, enriched, enriched_vis)
 
     def run(self) -> None:
@@ -151,18 +146,13 @@ class _VisionWorker(QThread):
                 self._last_shape = frame.shape[:2]
                 vis = self.lineup_tracker.update_and_enrich(raw_vis)
                 raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
-                annotations = self.choice_advisor.build_annotations(
-                    vis,
-                    raw_state,
-                    frame_shape=self._last_shape,
-                )
                 enriched = _enrich_overlay_state(
                     raw_state,
                     vis,
-                    choice_advisor=None,
+                    choice_advisor=self.choice_advisor,
                     frame_shape=self._last_shape,
                     lineup_summary=self.lineup_tracker.format_summary(),
-                ).model_copy(update={"annotations": annotations})
+                )
 
             self.frameProcessed.emit(geom, enriched, vis)
 

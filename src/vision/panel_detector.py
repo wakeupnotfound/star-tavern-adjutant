@@ -61,11 +61,17 @@ class PanelDetector:
             & (hsv[:, :, 1] >= 140)
             & (hsv[:, :, 2] >= 160)
         )
-        border_mask = (blue_border | gold_border).astype(np.uint8) * 255
+        green_border = (
+            (hsv[:, :, 0] >= 46)
+            & (hsv[:, :, 0] <= 79)
+            & (hsv[:, :, 1] >= 100)
+            & (hsv[:, :, 2] >= 120)
+        )
+        border_mask = (blue_border | gold_border | green_border).astype(np.uint8) * 255
         contours, _ = cv2.findContours(border_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         min_w, max_w = int(round(345 * scale_x)), int(round(425 * scale_x))
-        min_h, max_h = int(round(450 * scale_y)), int(round(535 * scale_y))
+        min_h, max_h = int(round(450 * scale_y)), int(round(545 * scale_y))
 
         raw_rects: List[PixelRect] = []
         for cnt in contours:
@@ -142,8 +148,8 @@ class PanelDetector:
                 if need_desc:
                     dx0 = rect.x + int(round(rect.width * 0.06))
                     dx1 = rect.x + int(round(rect.width * 0.94))
-                    dy0 = rect.y + int(round(rect.height * 0.22))
-                    dy1 = rect.y + int(round(rect.height * 0.58))
+                    dy0 = rect.y + int(round(rect.height * 0.20))
+                    dy1 = rect.y + int(round(rect.height * 0.90))
                     desc_crop = frame[dy0:dy1, dx0:dx1]
                     raw_desc, _ = self.ocr.read_text(desc_crop)
             panels.append(
@@ -168,9 +174,9 @@ class PanelDetector:
         enable_ocr: bool,
     ) -> PanelKind:
         h, w = frame.shape[:2]
-        if len(rects) >= 3:
+        if len(rects) >= 2:
             ys = [r.y for r in rects]
-            if max(ys) - min(ys) <= int(round(25 * scale_y)):
+            if max(ys) - min(ys) <= int(round(30 * scale_y)):
                 avg_y = sum(ys) / len(ys)
                 if enable_ocr and self.ocr is not None and self.ocr.available:
                     hy0 = max(0, int(round(avg_y - 95 * scale_y)))
@@ -186,6 +192,8 @@ class PanelDetector:
                         return PanelKind.UPGRADE_MODAL
                     if "古老" in header_text or "学识" in header_text or "联盟" in header_text:
                         return PanelKind.ALLIANCE_MODAL
+                    if "选择卡牌" in header_text or "发现" in header_text or "选择" in header_text:
+                        return PanelKind.TRIPLE_MODAL
 
                 # Deterministic visual fallback when OCR is disabled or header missed.
                 if avg_y <= 458 * scale_y:

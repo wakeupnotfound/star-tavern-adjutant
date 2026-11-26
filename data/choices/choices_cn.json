@@ -115,6 +115,16 @@
       },
       "tags": ["虫族", "孵化"],
       "summary": "加快虫族孵化与注卵铺场速度，虫族优选"
+    },
+    {
+      "id": "upg_reconstruct_shell",
+      "name_zh": "重构之壳",
+      "aliases": ["重构之壳"],
+      "keywords": ["避免一次死亡", "恢复75点生命值"],
+      "base_score": 82.0,
+      "race_bonuses": {},
+      "tags": ["保命", "生存"],
+      "summary": "防暴毙免死回75血，低血量保命神器"
     }
   ],
   "alliances": [

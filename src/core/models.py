@@ -268,6 +268,9 @@ class OverlayState(BaseModel):
     highlight_rects: Dict[int, PixelRect] = Field(default_factory=dict)
     detected_badges_summary: List[str] = Field(default_factory=list)
     current_lineup_summary: str = ""
+    upgrade_cost: Optional[int] = None
+    should_upgrade_now: bool = False
+    upgrade_advice: str = ""
     active_panel_title: Optional[str] = None
     active_modal_kind: Optional[str] = None
     parse_latency_ms: float = 0.0

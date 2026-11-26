@@ -111,6 +111,7 @@ class HudReader:
             return HudReadout()
 
         tavern_tier = self.read_tavern_tier_from_pips(frame)
+        upgrade_cost: Optional[int] = 0 if tavern_tier >= 6 else None
         round_num = 1
         minerals = 0
         minerals_max = 0
@@ -153,6 +154,17 @@ class HudReader:
             if timer_crop is not None:
                 timer_text, _ = self.ocr.read_single_line_bright(timer_crop, thresh=170)
 
+            if tavern_tier < 6:
+                upg_crop = self._crop_field(frame, profile, "upgrade_cost")
+                if upg_crop is not None:
+                    text, _ = self.ocr.read_single_line_bright(upg_crop, thresh=140)
+                    if "最高" in text:
+                        upgrade_cost = 0
+                    else:
+                        val = self.ocr.parse_int(text)
+                        if val is not None and 0 <= val <= 25:
+                            upgrade_cost = val
+
             deploy_crop = self._crop_field(frame, profile, "deploy_banner")
             if deploy_crop is not None and self._has_deploy_banner(deploy_crop):
                 text, _ = self.ocr.read_single_line_raw(deploy_crop)
@@ -165,6 +177,7 @@ class HudReader:
 
         return HudReadout(
             tavern_tier=tavern_tier,
+            upgrade_cost=upgrade_cost,
             round_num=round_num,
             minerals=minerals,
             minerals_max=minerals_max,

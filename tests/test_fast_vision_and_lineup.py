@@ -200,3 +200,107 @@ def test_async_vision_worker_runtime(qapp: QApplication) -> None:
     assert runtime._last_phase == GamePhase.TAVERN_PREP
     assert "神族" in runtime.overlay.sidebar.lineup_detail.text()
     runtime.shutdown()
+
+
+def test_unseen_choice_modal_always_recommends_and_shop_skip_label() -> None:
+    from src.core.models import AnnotationKind, HighlightLevel, PixelRect
+    from src.engine.choice_advisor import ChoiceAdvisor
+    from src.overlay.win32_overlay import apply_win32_exclude_from_capture
+    from src.vision.models import DetectedPanel, PanelKind
+
+    if os.name != "nt":
+        assert apply_win32_exclude_from_capture(0, True) is False
+
+    repo = GameDataRepository()
+    advisor = ChoiceAdvisor(repo)
+    engine = GameAdvisorEngine(repo)
+    engine.lock_comp("comp_terran_bio")
+
+    snap = BoardSnapshot(
+        phase=GamePhase.TAVERN_PREP,
+        tavern_tier=1,
+        round_num=1,
+        minerals=10,
+        board_race_counts={Race.TERRAN: 2},
+    )
+    # Completely unseen card titles should still infer Terran/Reactor and produce Rank 1 GOLD!
+    vis_modal = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=1, round_num=1, minerals=10, upgrade_cost=5),
+        panels=[
+            DetectedPanel(
+                kind=PanelKind.TRIPLE_MODAL,
+                rect=PixelRect(x=680, y=470, width=386, height=494),
+                raw_title="未知虫群牌",
+                raw_desc="每回合结束时孵化异虫 蟑螂 4",
+            ),
+            DetectedPanel(
+                kind=PanelKind.TRIPLE_MODAL,
+                rect=PixelRect(x=1087, y=470, width=386, height=494),
+                raw_title="未知生化兵营",
+                raw_desc="快速生产陆战队员 幽魂 反应堆 1",
+            ),
+            DetectedPanel(
+                kind=PanelKind.TRIPLE_MODAL,
+                rect=PixelRect(x=1494, y=470, width=386, height=494),
+                raw_title="未知异星机械",
+                raw_desc="普通单位 2",
+            ),
+        ],
+        snapshot=snap,
+    )
+    st = engine.evaluate(snap)
+    anns_modal = advisor.build_annotations(vis_modal, st, frame_shape=(1440, 2560))
+    modal_picks = [a for a in anns_modal if a.kind == AnnotationKind.MODAL_CHOICE]
+    assert len(modal_picks) >= 1
+    assert modal_picks[0].level == HighlightLevel.GOLD
+    assert modal_picks[0].rect.x == 1087  # Terran + Reactor option selected!
+
+    # Non-core shop card hover should say 可跳过 instead of 查看中.
+    vis_hover = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=1, round_num=1, minerals=10, upgrade_cost=5),
+        panels=[
+            DetectedPanel(
+                kind=PanelKind.SHOP_DETAIL,
+                rect=PixelRect(x=475, y=484, width=386, height=494),
+                raw_title="孵化蟑螂",
+                card_id="tavern_zerg_hatch_roach_t2",
+                card_name="孵化蟑螂",
+            )
+        ],
+        snapshot=snap,
+    )
+    anns_hover = advisor.build_annotations(vis_hover, st, frame_shape=(1440, 2560))
+    shop_anns = [a for a in anns_hover if a.kind == AnnotationKind.SHOP_CARD]
+    assert shop_anns and "可跳过" in shop_anns[0].title_badge
+    assert "查看中" not in shop_anns[0].title_badge
+
+    # Minerals=10 vs upgrade_cost=5 at T1 -> recommends upgrading T1->T2 & highlights upgrade button!
+    should_upg, msg, _ = advisor.advise_tavern_upgrade(vis_hover, st)
+    assert should_upg is True
+    assert "建议立即升本 T1→T2" in msg
+    assert any(
+        a.kind == AnnotationKind.ACTION_HINT and "建议升本" in a.title_badge
+        for a in anns_hover
+    )
+
+    # Tier 1 with 3 minerals and cost 5 -> says how many more minerals needed.
+    vis_poor = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=1, round_num=1, minerals=3, upgrade_cost=5),
+        snapshot=snap.model_copy(update={"minerals": 3}),
+    )
+    should_upg_poor, msg_poor, _ = advisor.advise_tavern_upgrade(vis_poor, st)
+    assert should_upg_poor is False
+    assert "还差 2 矿" in msg_poor
+
+    # Tier 6 -> max level message.
+    vis_max = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=6, round_num=12, minerals=12, upgrade_cost=0),
+        snapshot=snap.model_copy(update={"tavern_tier": 6}),
+    )
+    should_upg_max, msg_max, _ = advisor.advise_tavern_upgrade(vis_max, st)
+    assert should_upg_max is False
+    assert "满级" in msg_max
