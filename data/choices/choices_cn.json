@@ -67,6 +67,54 @@
       "tags": ["攻速", "光束无效"],
       "summary": "对光束类武器无效，神族慎选",
       "warning_races": ["Protoss"]
+    },
+    {
+      "id": "upg_times_changed",
+      "name_zh": "时代变了",
+      "aliases": ["时代变了"],
+      "keywords": ["战列巡洋舰", "大和", "防空"],
+      "base_score": 78.0,
+      "race_bonuses": {
+        "Terran": 18.0
+      },
+      "tags": ["人族", "大和解放"],
+      "summary": "人族大和解放与机械化质变升级，人族必拿"
+    },
+    {
+      "id": "upg_fortress_plan",
+      "name_zh": "要塞化计划",
+      "aliases": ["要塞化计划"],
+      "keywords": ["要塞", "护甲", "建筑"],
+      "base_score": 75.0,
+      "race_bonuses": {
+        "Terran": 15.0
+      },
+      "tags": ["人族", "前排耐久"],
+      "summary": "显著提升人族防线坦度与阵地火力"
+    },
+    {
+      "id": "upg_heavy_armor",
+      "name_zh": "强化护盾",
+      "aliases": ["强化护盾", "等离子护盾"],
+      "keywords": ["护盾上限", "初始护盾"],
+      "base_score": 79.0,
+      "race_bonuses": {
+        "Protoss": 12.0
+      },
+      "tags": ["护盾", "生存"],
+      "summary": "全队开局获得额外护盾，防爆发稳血极佳"
+    },
+    {
+      "id": "upg_rapid_hatch",
+      "name_zh": "快速孵化",
+      "aliases": ["快速孵化", "疯狂孵化"],
+      "keywords": ["孵化", "虫卵", "注卵"],
+      "base_score": 76.0,
+      "race_bonuses": {
+        "Zerg": 18.0
+      },
+      "tags": ["虫族", "孵化"],
+      "summary": "加快虫族孵化与注卵铺场速度，虫族优选"
     }
   ],
   "alliances": [
@@ -92,6 +140,16 @@
       "badge": "★ T1 推荐 · 神族场强核心",
       "reason": "强化能量塔场强与折跃护盾"
     },
+    "hero_nova": {
+      "tier": "S",
+      "badge": "★ T1 推荐 · 人族挂件核心",
+      "reason": "隐秘行动与高射程单兵爆发极强"
+    },
+    "hero_abathur": {
+      "tier": "S",
+      "badge": "★ T1 推荐 · 虫族进化大核",
+      "reason": "生物质配合进化腔与扎加拉上限极高"
+    },
     "hero_raynor": {
       "tier": "A",
       "badge": "推荐指挥官 · 人族生化",
@@ -101,6 +159,11 @@
       "tier": "A",
       "badge": "推荐指挥官 · 虫群爆发",
       "reason": "加速虫群成长与高本异虫"
+    },
+    "hero_fenix": {
+      "tier": "A",
+      "badge": "推荐指挥官 · 神族折跃/十升级",
+      "reason": "稳血节奏快且后期兼容十升级菲尼克斯"
     }
   }
 }

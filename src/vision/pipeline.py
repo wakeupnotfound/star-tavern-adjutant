@@ -23,9 +23,9 @@ from src.vision.smoother import TemporalSmoother
 
 
 def _clean_title_for_lookup(raw_title: str) -> str:
-    # Strip leading tier/option indices (e.g. "1 虔信者", "5 黄金舰队", "?").
+    # Strip leading tier/option indices (e.g. "1 虔信者", "5 黄金舰队", "?") and trailing punctuation.
     cleaned = re.sub(r"^\s*[\d?？]+\s*", "", raw_title or "").strip()
-    cleaned = cleaned.replace("?", "").replace("？", "").strip()
+    cleaned = cleaned.replace("?", "").replace("？", "").strip(" \t\r\n，。、？！·“”\"'—")
     return cleaned
 
 
@@ -46,9 +46,32 @@ class VisionPipeline:
         self.ocr = LocalOcrEngine()
         self.phase_detector = PhaseDetector(self.templates_dir)
         self.badge_detector = BadgeDetector(self.templates_dir)
-        self.panel_detector = PanelDetector(self.ocr)
+        self.panel_detector = PanelDetector(self.ocr, known_title_matcher=self._is_known_panel_title)
         self.hud_reader = HudReader(repo.roi_bundle, self.ocr)
         self.smoother = TemporalSmoother(window_size=smooth_window)
+        self._last_raw_phase: Optional[GamePhase] = None
+
+    def _is_known_panel_title(self, kind: PanelKind, raw_title: str) -> bool:
+        cleaned = _clean_title_for_lookup(raw_title)
+        if not cleaned:
+            return False
+        if kind in {
+            PanelKind.SHOP_DETAIL,
+            PanelKind.BOARD_DETAIL,
+            PanelKind.TRIPLE_MODAL,
+            PanelKind.MUTATION_MODAL,
+        }:
+            if self._match_card_from_title(cleaned) is not None:
+                return True
+        if kind in {PanelKind.TRIPLE_MODAL, PanelKind.MUTATION_MODAL, PanelKind.UPGRADE_MODAL}:
+            if self.repo.find_upgrade_by_name(cleaned) is not None:
+                return True
+        if kind == PanelKind.ALLIANCE_MODAL:
+            if self.repo.find_alliance_by_name(cleaned) is not None:
+                return True
+            if any(kw in cleaned for kw in ("虔信者", "痛定思痛", "探寻真理", "永恒奥秘")):
+                return True
+        return False
 
     def _find_hero_id(self, hero_name: Optional[str]) -> Optional[str]:
         if not hero_name:
@@ -296,6 +319,14 @@ class VisionPipeline:
             self_hand=self_hand,
             board_race_counts=board_race_counts,
         )
+        # Instant commit when modals, deploy prompts, or active shop/hero phases appear so time-critical picks never lag.
+        urgent = bool(panels or hud.deploy_card_name) or (
+            phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}
+            and phase != self._last_raw_phase
+        )
+        self._last_raw_phase = phase
+        if urgent and self.smoother.window_size > 1:
+            self.smoother.reset()
         smoothed_snapshot = self.smoother.push(raw_snapshot)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 

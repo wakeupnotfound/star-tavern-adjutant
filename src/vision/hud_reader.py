@@ -57,6 +57,21 @@ class HudReader:
         return max(1, min(6, lit_count if lit_count > 0 else 1))
 
     @staticmethod
+    def _has_deploy_banner(crop: np.ndarray) -> bool:
+        """Sub-millisecond HSV gate for central `[ 为XXX选择部署位置 ]` bright white text."""
+        if crop is None or crop.size == 0:
+            return False
+        ch, cw = crop.shape[:2]
+        y0, y1 = int(round(ch * 0.25)), max(1, int(round(ch * 0.75)))
+        x0, x1 = int(round(cw * 0.15)), max(1, int(round(cw * 0.85)))
+        mid = crop[y0:y1, x0:x1]
+        if mid.size == 0:
+            return False
+        hsv = cv2.cvtColor(mid, cv2.COLOR_BGR2HSV)
+        bright_ratio = float(np.mean((hsv[:, :, 2] >= 220) & (hsv[:, :, 1] <= 70)))
+        return bright_ratio >= 0.06
+
+    @staticmethod
     def _crop_field(frame: np.ndarray, profile: RoiProfile, key: str) -> Optional[np.ndarray]:
         norm = profile.hud_fields.get(key)
         if norm is None:
@@ -89,7 +104,7 @@ class HudReader:
                         hero_name = text.strip()
                 timer_crop = self._crop_field(frame, profile, "round_timer")
                 if timer_crop is not None:
-                    timer_text, _ = self.ocr.read_text(timer_crop)
+                    timer_text, _ = self.ocr.read_single_line_bright(timer_crop, thresh=170)
             return HudReadout(hero_name=hero_name, timer_text=timer_text)
 
         if phase != GamePhase.TAVERN_PREP:
@@ -139,9 +154,12 @@ class HudReader:
                 timer_text, _ = self.ocr.read_single_line_bright(timer_crop, thresh=170)
 
             deploy_crop = self._crop_field(frame, profile, "deploy_banner")
-            if deploy_crop is not None:
-                text, _ = self.ocr.read_text(deploy_crop)
+            if deploy_crop is not None and self._has_deploy_banner(deploy_crop):
+                text, _ = self.ocr.read_single_line_raw(deploy_crop)
                 match = re.search(r"为\s*(.+?)\s*选择部署", text)
+                if not match:
+                    text, _ = self.ocr.read_text(deploy_crop)
+                    match = re.search(r"为\s*(.+?)\s*选择部署", text)
                 if match:
                     deploy_card_name = match.group(1).strip()
 

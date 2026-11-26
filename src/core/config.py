@@ -121,10 +121,16 @@ class GameDataRepository:
             return None
         if normalized in self._card_name_index:
             return self._card_name_index[normalized]
+        best_card: Optional[Card] = None
+        best_len = -1
         for key, card in self._card_name_index.items():
-            if normalized in key or key in normalized:
-                return card
-        return None
+            if len(key) < 2:
+                continue
+            if key in normalized or (len(normalized) >= 2 and normalized in key):
+                if len(key) > best_len:
+                    best_len = len(key)
+                    best_card = card
+        return best_card
 
     @staticmethod
     def _find_choice_in_list(items: List[ChoiceItem], text: str) -> Optional[ChoiceItem]:

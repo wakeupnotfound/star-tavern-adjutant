@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 import cv2
 import numpy as np
@@ -28,8 +28,13 @@ def _iou(a: PixelRect, b: PixelRect) -> float:
 class PanelDetector:
     """Finds 2D bordered card panels (shop/board tooltips and triple/mutation/upgrade modals)."""
 
-    def __init__(self, ocr: Optional[LocalOcrEngine] = None) -> None:
+    def __init__(
+        self,
+        ocr: Optional[LocalOcrEngine] = None,
+        known_title_matcher: Optional[Callable[[PanelKind, str], bool]] = None,
+    ) -> None:
         self.ocr = ocr
+        self.known_title_matcher = known_title_matcher
 
     def detect(
         self,
@@ -119,6 +124,7 @@ class PanelDetector:
             PanelKind.MUTATION_MODAL,
         }
         panels: List[DetectedPanel] = []
+        matcher = self.known_title_matcher
         for rect, is_gold in zip(deduped, is_golden_flags):
             raw_title = ""
             raw_desc = ""
@@ -129,8 +135,11 @@ class PanelDetector:
                 ty0 = rect.y + int(round(rect.height * 0.03))
                 ty1 = rect.y + int(round(rect.height * 0.15))
                 title_crop = frame[ty0:ty1, tx0:tx1]
-                raw_title, conf = self.ocr.read_text(title_crop)
-                if panel_kind in desc_kinds:
+                raw_title, conf = self.ocr.read_title_fast(title_crop)
+                need_desc = panel_kind in desc_kinds and (
+                    matcher is None or not raw_title or not matcher(panel_kind, raw_title)
+                )
+                if need_desc:
                     dx0 = rect.x + int(round(rect.width * 0.06))
                     dx1 = rect.x + int(round(rect.width * 0.94))
                     dy0 = rect.y + int(round(rect.height * 0.22))
@@ -167,7 +176,8 @@ class PanelDetector:
                     hy0 = max(0, int(round(avg_y - 95 * scale_y)))
                     hy1 = max(hy0 + 1, int(round(avg_y - 10 * scale_y)))
                     hx0, hx1 = int(round(0.35 * w)), int(round(0.65 * w))
-                    header_text, _ = self.ocr.read_text(frame[hy0:hy1, hx0:hx1])
+                    header_crop = frame[hy0:hy1, hx0:hx1]
+                    header_text, _ = self.ocr.read_title_fast(header_crop)
                     if "三连" in header_text:
                         return PanelKind.TRIPLE_MODAL
                     if "突变" in header_text:

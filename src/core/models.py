@@ -261,13 +261,16 @@ class OverlayState(BaseModel):
     hero_id: Optional[str] = None
     locked_comp_id: Optional[str] = None
     top_comps: List[CompRecommendation] = Field(default_factory=list)
+    all_comps: List[CompRecommendation] = Field(default_factory=list)
     pool_watchlist: List[CardPoolStatus] = Field(default_factory=list)
     shop_highlights: List[ShopHighlight] = Field(default_factory=list)
     annotations: List[OverlayAnnotation] = Field(default_factory=list)
     highlight_rects: Dict[int, PixelRect] = Field(default_factory=dict)
     detected_badges_summary: List[str] = Field(default_factory=list)
+    current_lineup_summary: str = ""
     active_panel_title: Optional[str] = None
     active_modal_kind: Optional[str] = None
+    parse_latency_ms: float = 0.0
     minerals: int = 0
     minerals_max: int = 0
     gas: int = 0

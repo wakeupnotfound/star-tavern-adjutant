@@ -26,6 +26,7 @@ configure_utf8_stdio()
 from src.detector.win_tracker import MockWindowTracker, Win32WindowTracker
 from src.engine.choice_advisor import ChoiceAdvisor
 from src.engine.coordinator import GameAdvisorEngine
+from src.engine.lineup_tracker import MatchLineupTracker
 from src.vision.models import VisionFrameResult
 from src.vision.pipeline import VisionPipeline
 
@@ -35,6 +36,7 @@ def _enrich_overlay_state(
     vision_result: VisionFrameResult,
     choice_advisor: Optional[ChoiceAdvisor] = None,
     frame_shape: Optional[tuple[int, int]] = None,
+    lineup_summary: str = "",
 ) -> OverlayState:
     highlight_rects = VisionPipeline.build_highlight_rects(vision_result)
     badges_summary: List[str] = []
@@ -64,8 +66,10 @@ def _enrich_overlay_state(
         update={
             "highlight_rects": highlight_rects,
             "detected_badges_summary": badges_summary,
+            "current_lineup_summary": lineup_summary or state.current_lineup_summary,
             "active_panel_title": active_title,
             "active_modal_kind": active_modal,
+            "parse_latency_ms": vision_result.latency_ms,
             "minerals": vision_result.hud.minerals,
             "minerals_max": vision_result.hud.minerals_max,
             "gas": vision_result.hud.gas,
@@ -160,6 +164,7 @@ def _render_debug_image(
 def run_export_debug(input_dir: Path, output_dir: Path, enable_ocr: bool = True) -> int:
     repo = GameDataRepository()
     pipeline = VisionPipeline(repo, enable_ocr=enable_ocr, smooth_window=1)
+    lineup_tracker = MatchLineupTracker(repo)
     engine = GameAdvisorEngine(repo)
     choice_advisor = ChoiceAdvisor(repo)
 
@@ -181,9 +186,15 @@ def run_export_debug(input_dir: Path, output_dir: Path, enable_ocr: bool = True)
         frame = imread_unicode(path, cv2.IMREAD_COLOR)
         if frame is None:
             continue
-        vis = pipeline.process_frame(frame)
-        raw_state = engine.evaluate(vis.snapshot)
-        state = _enrich_overlay_state(raw_state, vis, choice_advisor, frame.shape[:2])
+        vis = lineup_tracker.update_and_enrich(pipeline.process_frame(frame))
+        raw_state = engine.evaluate(vis.snapshot, top_k=6)
+        state = _enrich_overlay_state(
+            raw_state,
+            vis,
+            choice_advisor,
+            frame.shape[:2],
+            lineup_summary=lineup_tracker.format_summary(),
+        )
 
         annotated = _render_debug_image(frame, vis, state)
         out_path = output_dir / f"debug_{path.name}"
@@ -217,6 +228,7 @@ def run_export_overlay(input_dir: Path, output_dir: Path, enable_ocr: bool = Tru
 
     repo = GameDataRepository()
     pipeline = VisionPipeline(repo, enable_ocr=enable_ocr, smooth_window=1)
+    lineup_tracker = MatchLineupTracker(repo)
     engine = GameAdvisorEngine(repo)
     choice_advisor = ChoiceAdvisor(repo)
 
@@ -230,9 +242,15 @@ def run_export_overlay(input_dir: Path, output_dir: Path, enable_ocr: bool = Tru
         frame = imread_unicode(path, cv2.IMREAD_COLOR)
         if frame is None:
             continue
-        vis = pipeline.process_frame(frame)
-        raw_state = engine.evaluate(vis.snapshot)
-        state = _enrich_overlay_state(raw_state, vis, choice_advisor, frame.shape[:2])
+        vis = lineup_tracker.update_and_enrich(pipeline.process_frame(frame))
+        raw_state = engine.evaluate(vis.snapshot, top_k=6)
+        state = _enrich_overlay_state(
+            raw_state,
+            vis,
+            choice_advisor,
+            frame.shape[:2],
+            lineup_summary=lineup_tracker.format_summary(),
+        )
 
         composited = OverlayWindow.render_on_frame(
             frame,
@@ -273,6 +291,7 @@ def create_replay_viewer_window(input_dir: Path):
 
     repo = GameDataRepository()
     pipeline = VisionPipeline(repo, enable_ocr=True, smooth_window=1)
+    lineup_tracker = MatchLineupTracker(repo)
     engine = GameAdvisorEngine(repo)
     choice_advisor = ChoiceAdvisor(repo)
     _ = ReplayImageCapturer(image_paths, loop=True), MockWindowTracker(width=1280, height=720)
@@ -306,8 +325,14 @@ def create_replay_viewer_window(input_dir: Path):
         engine.manual_adjust_pool(card_id, delta)
         _show_frame(idx_holder["index"])
 
+    def _on_reset() -> None:
+        lineup_tracker.reset()
+        engine.reset_match()
+        _show_frame(idx_holder["index"])
+
     overlay.compLockRequested.connect(_on_lock)
     overlay.poolAdjustRequested.connect(_on_pool)
+    overlay.matchResetRequested.connect(_on_reset)
 
     def _show_frame(idx: int) -> None:
         idx = idx % len(image_paths)
@@ -316,12 +341,13 @@ def create_replay_viewer_window(input_dir: Path):
         frame = imread_unicode(path, cv2.IMREAD_COLOR)
         if frame is None:
             return
-        vis = pipeline.process_frame(frame)
+        vis = lineup_tracker.update_and_enrich(pipeline.process_frame(frame))
         state = _enrich_overlay_state(
-            engine.evaluate(vis.snapshot),
+            engine.evaluate(vis.snapshot, top_k=6),
             vis,
             choice_advisor,
             frame.shape[:2],
+            lineup_summary=lineup_tracker.format_summary(),
         )
 
         disp = cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)

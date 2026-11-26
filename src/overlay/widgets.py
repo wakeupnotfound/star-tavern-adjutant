@@ -25,6 +25,7 @@ from src.core.models import (
     OverlayAnnotation,
     OverlayState,
     PixelRect,
+    Race,
     ShopHighlight,
 )
 from src.vision.models import DetectedBadge
@@ -56,6 +57,20 @@ _PHASE_LABELS: Dict[GamePhase, str] = {
     GamePhase.TAVERN_PREP: "酒馆备战",
     GamePhase.COMBAT: "战斗回合",
     GamePhase.GAME_OVER: "对局结束",
+}
+
+_RACE_SHORT: Dict[Race, str] = {
+    Race.TERRAN: "人",
+    Race.PROTOSS: "神",
+    Race.ZERG: "虫",
+    Race.NEUTRAL: "混",
+}
+
+_RACE_COLORS: Dict[Race, str] = {
+    Race.TERRAN: "#38BDF8",
+    Race.PROTOSS: "#F5C542",
+    Race.ZERG: "#C084FC",
+    Race.NEUTRAL: "#34D399",
 }
 
 
@@ -241,6 +256,7 @@ class TacticalSidebar(QFrame):
 
     compLockToggled = Signal(str)
     poolAdjusted = Signal(str, int)
+    matchResetRequested = Signal()
     collapseToggled = Signal(bool)
     interactiveToggled = Signal(bool)
     dragMoved = Signal(int, int)
@@ -251,10 +267,13 @@ class TacticalSidebar(QFrame):
         self._collapsed = False
         self._interactive = True
         self._locked_comp_id: Optional[str] = None
+        self._race_filter: Optional[Race] = None
+        self._last_all_comps: List[CompRecommendation] = []
+        self._filter_buttons: Dict[Optional[Race], QPushButton] = {}
         self._pool_buttons: List[QPushButton] = []
         self._drag_origin = None
 
-        self.setFixedWidth(330)
+        self.setFixedWidth(340)
         self._apply_style()
         self._build_ui()
 
@@ -347,6 +366,29 @@ class TacticalSidebar(QFrame):
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(8)
 
+        # Current match persistent lineup card
+        self.lineup_box = QFrame()
+        self.lineup_box.setObjectName("CardBox")
+        ln_lay = QVBoxLayout(self.lineup_box)
+        ln_lay.setContentsMargins(8, 6, 8, 6)
+        ln_lay.setSpacing(3)
+        ln_top = QHBoxLayout()
+        ln_title = QLabel("当前已识别阵容")
+        ln_title.setObjectName("SectionTitle")
+        self.reset_lineup_btn = QPushButton("新对局")
+        self.reset_lineup_btn.setFixedHeight(20)
+        self.reset_lineup_btn.setToolTip("清空当前对局记住的阵容与牌库计数")
+        self.reset_lineup_btn.clicked.connect(self.matchResetRequested.emit)
+        ln_top.addWidget(ln_title)
+        ln_top.addStretch(1)
+        ln_top.addWidget(self.reset_lineup_btn)
+        ln_lay.addLayout(ln_top)
+        self.lineup_detail = QLabel("空场开局 · 买牌部署后自动记忆当前阵容")
+        self.lineup_detail.setWordWrap(True)
+        self.lineup_detail.setStyleSheet("font-size: 11px; color: #FDE68A;")
+        ln_lay.addWidget(self.lineup_detail)
+        body_layout.addWidget(self.lineup_box)
+
         # Active detection card
         self.detection_box = QFrame()
         self.detection_box.setObjectName("CardBox")
@@ -373,9 +415,28 @@ class TacticalSidebar(QFrame):
         self.scroll_layout.setContentsMargins(0, 0, 2, 0)
         self.scroll_layout.setSpacing(8)
 
-        comp_header = QLabel("推荐阵容 Top 3")
-        comp_header.setObjectName("SectionTitle")
-        self.scroll_layout.addWidget(comp_header)
+        self.comp_header = QLabel("推荐阵容 Top 6")
+        self.comp_header.setObjectName("SectionTitle")
+        self.scroll_layout.addWidget(self.comp_header)
+
+        filter_row = QHBoxLayout()
+        filter_row.setSpacing(4)
+        filter_defs = [
+            (None, "全部"),
+            (Race.PROTOSS, "神族"),
+            (Race.TERRAN, "人族"),
+            (Race.ZERG, "虫族"),
+            (Race.NEUTRAL, "混搭"),
+        ]
+        self._filter_buttons.clear()
+        for race_opt, label in filter_defs:
+            btn = QPushButton(label)
+            btn.setFixedHeight(22)
+            btn.clicked.connect(lambda _=False, r=race_opt: self.set_race_filter(r))
+            self._filter_buttons[race_opt] = btn
+            filter_row.addWidget(btn)
+        self.scroll_layout.addLayout(filter_row)
+        self._update_filter_styles()
 
         self.comps_container = QVBoxLayout()
         self.comps_container.setSpacing(6)
@@ -416,10 +477,29 @@ class TacticalSidebar(QFrame):
             self.setFixedWidth(190)
             self.setFixedHeight(86)
         else:
-            self.setFixedWidth(330)
+            self.setFixedWidth(340)
             self.setMinimumHeight(0)
             self.setMaximumHeight(16777215)
         self.collapseToggled.emit(collapsed)
+
+    def _update_filter_styles(self) -> None:
+        for race_opt, btn in self._filter_buttons.items():
+            active = race_opt == self._race_filter
+            if active:
+                btn.setStyleSheet(
+                    "background-color: rgba(56, 189, 248, 70); color: #F8FAFC; "
+                    "border: 1px solid #38BDF8; font-weight: bold;"
+                )
+            else:
+                btn.setStyleSheet(
+                    "background-color: rgba(20, 35, 62, 190); color: #94A3B8; "
+                    "border: 1px solid #1E3A5F;"
+                )
+
+    def set_race_filter(self, race: Optional[Race]) -> None:
+        self._race_filter = race
+        self._update_filter_styles()
+        self._render_comps(self._last_all_comps)
 
     def set_interactive_mode(self, interactive: bool) -> None:
         self._interactive = interactive
@@ -477,10 +557,16 @@ class TacticalSidebar(QFrame):
     def update_state(self, state: OverlayState) -> None:
         self._locked_comp_id = state.locked_comp_id
         phase_text = _PHASE_LABELS.get(state.phase, state.phase.value)
-        self.status_label.setText(f"{phase_text} · T{state.tavern_tier} · R{state.round_num}")
+        lat_suffix = f" · {state.parse_latency_ms:.0f}ms" if state.parse_latency_ms > 0 else ""
+        self.status_label.setText(
+            f"{phase_text} · T{state.tavern_tier} · R{state.round_num}{lat_suffix}"
+        )
         self.resource_label.setText(
             f"晶体矿 {state.minerals}/{state.minerals_max} · "
             f"瓦斯 {state.gas}/{state.gas_max} · 战力 {state.combat_power}"
+        )
+        self.lineup_detail.setText(
+            state.current_lineup_summary or "空场开局 · 买牌部署后自动记忆当前阵容"
         )
 
         det_lines: List[str] = []
@@ -491,25 +577,49 @@ class TacticalSidebar(QFrame):
             det_lines.append(" · ".join(state.detected_badges_summary[:6]))
         self.detection_detail.setText("\n".join(det_lines) if det_lines else "正常扫描商店与棋盘…")
 
-        self._render_comps(state.top_comps)
+        self._last_all_comps = list(state.all_comps or state.top_comps)
+        self._render_comps(self._last_all_comps)
         self._render_pool(state.pool_watchlist)
 
     def _render_comps(self, comps: List[CompRecommendation]) -> None:
         self._clear_layout(self.comps_container)
-        if not comps:
-            empty = QLabel("暂无推荐阵容")
+        filtered = (
+            [c for c in comps if c.race == self._race_filter]
+            if self._race_filter is not None
+            else list(comps)
+        )
+        if not filtered:
+            empty = QLabel("当前筛选下暂无推荐阵容")
             empty.setObjectName("MutedLabel")
             self.comps_container.addWidget(empty)
             return
 
-        for comp in comps[:3]:
+        shown = filtered[:6]
+        self.comp_header.setText(
+            f"推荐阵容 Top {len(shown)}"
+            if self._race_filter is None
+            else f"精选阵容 · {_RACE_SHORT[self._race_filter]} ({len(shown)})"
+        )
+
+        for comp in shown:
             card = QFrame()
             card.setObjectName("CardBox")
             lay = QVBoxLayout(card)
             lay.setContentsMargins(8, 6, 8, 6)
-            lay.setSpacing(4)
+            lay.setSpacing(3)
 
             top = QHBoxLayout()
+            race_tag = _RACE_SHORT.get(comp.race, "?")
+            race_col = _RACE_COLORS.get(comp.race, "#94A3B8")
+            badge_lbl = QLabel(race_tag)
+            badge_lbl.setFixedWidth(18)
+            badge_lbl.setAlignment(Qt.AlignCenter)
+            badge_lbl.setStyleSheet(
+                f"font-size: 10px; font-weight: bold; color: {race_col}; "
+                f"border: 1px solid {race_col}; border-radius: 3px; padding: 1px;"
+            )
+            top.addWidget(badge_lbl)
+
             name = QLabel(f"{comp.comp_name} ({comp.match_score:.0f}%)")
             name.setStyleSheet("font-weight: bold; font-size: 12px; color: #F8FAFC;")
             top.addWidget(name, 1)
@@ -537,6 +647,12 @@ class TacticalSidebar(QFrame):
                 order_lbl.setWordWrap(True)
                 order_lbl.setStyleSheet("font-size: 10px; color: #38BDF8;")
                 lay.addWidget(order_lbl)
+
+            if comp.tips:
+                tip_lbl = QLabel(comp.tips)
+                tip_lbl.setWordWrap(True)
+                tip_lbl.setStyleSheet("font-size: 10px; color: #94A3B8;")
+                lay.addWidget(tip_lbl)
 
             self.comps_container.addWidget(card)
 

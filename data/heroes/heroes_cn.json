@@ -88,9 +88,60 @@
       "comp_affinities": {
         "comp_protoss_void_pylon_gather": 1.25,
         "comp_terran_bio": 1.20,
-        "comp_terran_mech": 1.20
+        "comp_terran_mech": 1.20,
+        "comp_zerg_zagara_150": 1.18
       },
       "template_path": "templates/heroes/hero_cyclone.png"
+    },
+    {
+      "id": "hero_nova",
+      "name_zh": "诺娃",
+      "power_desc": "灵能特工精准打击，擅长高本单兵潜伏与多挂件协同",
+      "comp_affinities": {
+        "comp_terran_covert_addons": 1.38,
+        "comp_terran_bio": 1.18
+      },
+      "template_path": "templates/heroes/hero_nova.png"
+    },
+    {
+      "id": "hero_fenix",
+      "name_zh": "菲尼克斯",
+      "power_desc": "狂热机甲强化并提升神族高级单位与折跃/集结爆发力",
+      "comp_affinities": {
+        "comp_protoss_fenix_ten_upgrades": 1.36,
+        "comp_protoss_warp_chain": 1.22
+      },
+      "template_path": "templates/heroes/hero_fenix.png"
+    },
+    {
+      "id": "hero_karax",
+      "name_zh": "凯拉克斯",
+      "power_desc": "加速折跃与能量塔充能，稳固神族中后期运营",
+      "comp_affinities": {
+        "comp_protoss_warp_chain": 1.35,
+        "comp_protoss_void_pylon_gather": 1.20
+      },
+      "template_path": "templates/heroes/hero_karax.png"
+    },
+    {
+      "id": "hero_abathur",
+      "name_zh": "阿巴瑟",
+      "power_desc": "持续提供生物质与进化腔强化，后期虫群单卡属性恐怖",
+      "comp_affinities": {
+        "comp_zerg_evo_chamber": 1.38,
+        "comp_zerg_zagara_150": 1.26
+      },
+      "template_path": "templates/heroes/hero_abathur.png"
+    },
+    {
+      "id": "hero_stukov",
+      "name_zh": "斯图科夫",
+      "power_desc": "统筹人族机械与异虫感染体系，兼顾跳本经济与涂黑改族",
+      "comp_affinities": {
+        "comp_hybrid_malash_zerg": 1.35,
+        "comp_zerg_leviathan_air": 1.20
+      },
+      "template_path": "templates/heroes/hero_stukov.png"
     }
   ]
 }

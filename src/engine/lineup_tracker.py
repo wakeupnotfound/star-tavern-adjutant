@@ -1,0 +1,226 @@
+"""Match-persistent lineup tracker retaining hero, board races, and confirmed cards across occlusions."""
+
+from __future__ import annotations
+
+from typing import Dict, List, Optional
+
+from src.core.config import GameDataRepository
+from src.core.models import BoardSnapshot, DetectedCard, GamePhase, Race
+from src.vision.models import PanelKind, VisionFrameResult
+
+_RACE_ZH: Dict[Race, str] = {
+    Race.PROTOSS: "神族",
+    Race.TERRAN: "人族",
+    Race.ZERG: "虫族",
+    Race.NEUTRAL: "中立",
+}
+
+_OCCLUDING_MODALS = {
+    PanelKind.TRIPLE_MODAL,
+    PanelKind.MUTATION_MODAL,
+    PanelKind.UPGRADE_MODAL,
+    PanelKind.ALLIANCE_MODAL,
+}
+
+
+class MatchLineupTracker:
+    """Remembers the player's current match lineup even when 2D choice modals obscure the board."""
+
+    def __init__(self, repo: GameDataRepository) -> None:
+        self.repo = repo
+        self.hero_id: Optional[str] = None
+        self.hero_name: Optional[str] = None
+        self.confirmed_cards: Dict[str, DetectedCard] = {}
+        self.board_race_counts: Dict[Race, int] = {}
+        self.board_badge_total: int = 0
+        self.golden_badge_total: int = 0
+        self.max_round_seen: int = 0
+        self._last_phase: GamePhase = GamePhase.UNKNOWN
+
+    def reset(self) -> None:
+        self.hero_id = None
+        self.hero_name = None
+        self.confirmed_cards.clear()
+        self.board_race_counts.clear()
+        self.board_badge_total = 0
+        self.golden_badge_total = 0
+        self.max_round_seen = 0
+        self._last_phase = GamePhase.UNKNOWN
+
+    def _record_confirmed_card(self, card_id: str, is_golden: bool = False, confidence: float = 0.9) -> None:
+        if card_id not in self.repo.cards_by_id:
+            return
+        existing = self.confirmed_cards.get(card_id)
+        if existing is None:
+            self.confirmed_cards[card_id] = DetectedCard(
+                card_id=card_id,
+                is_golden=is_golden,
+                confidence=confidence,
+                slot_index=len(self.confirmed_cards),
+            )
+        else:
+            self.confirmed_cards[card_id] = existing.model_copy(
+                update={
+                    "is_golden": existing.is_golden or is_golden,
+                    "confidence": max(existing.confidence, confidence),
+                }
+            )
+
+    def update_and_enrich(self, result: VisionFrameResult) -> VisionFrameResult:
+        phase = result.phase
+        snap = result.snapshot
+
+        # Detect new match transitions automatically.
+        if phase == GamePhase.GAME_OVER:
+            self.reset()
+            self._last_phase = phase
+            return result
+        if phase == GamePhase.HERO_SELECT and self.max_round_seen >= 2:
+            self.reset()
+        elif (
+            phase == GamePhase.TAVERN_PREP
+            and snap.round_num == 1
+            and self.max_round_seen >= 3
+        ):
+            self.reset()
+
+        self._last_phase = phase
+
+        if phase == GamePhase.HERO_SELECT:
+            if snap.hero_id:
+                self.hero_id = snap.hero_id
+                hero = self.repo.heroes_by_id.get(snap.hero_id)
+                self.hero_name = hero.name_zh if hero else result.hud.hero_name
+            elif result.hud.hero_name and not self.hero_name:
+                self.hero_name = result.hud.hero_name
+            enriched_snap = snap.model_copy(
+                update={
+                    "hero_id": snap.hero_id or self.hero_id,
+                }
+            )
+            return result.model_copy(update={"snapshot": enriched_snap})
+
+        if phase != GamePhase.TAVERN_PREP:
+            if self.hero_id or self.confirmed_cards or self.board_race_counts:
+                merged_races = dict(self.board_race_counts)
+                for r, cnt in snap.board_race_counts.items():
+                    merged_races[r] = max(merged_races.get(r, 0), cnt)
+                enriched_snap = snap.model_copy(
+                    update={
+                        "hero_id": snap.hero_id or self.hero_id,
+                        "self_board": list(snap.self_board) or list(self.confirmed_cards.values()),
+                        "board_race_counts": merged_races,
+                    }
+                )
+                return result.model_copy(update={"snapshot": enriched_snap})
+            return result
+
+        self.max_round_seen = max(self.max_round_seen, snap.round_num)
+        if snap.hero_id:
+            self.hero_id = snap.hero_id
+            hero = self.repo.heroes_by_id.get(snap.hero_id)
+            if hero:
+                self.hero_name = hero.name_zh
+
+        # Learn confirmed player cards from BOARD_DETAIL hover popups and deploy banners.
+        for panel in result.panels:
+            if panel.kind == PanelKind.BOARD_DETAIL and panel.card_id:
+                self._record_confirmed_card(
+                    panel.card_id,
+                    is_golden=panel.is_golden,
+                    confidence=max(0.75, panel.confidence),
+                )
+        for item in snap.self_board:
+            self._record_confirmed_card(item.card_id, is_golden=item.is_golden, confidence=item.confidence)
+        for item in snap.self_hand:
+            # Card in deploy banner was just bought for player's board.
+            self._record_confirmed_card(item.card_id, is_golden=item.is_golden, confidence=item.confidence)
+
+        is_occluded = bool(result.panels and result.panels[0].kind in _OCCLUDING_MODALS)
+
+        if not is_occluded:
+            # Refresh live board races when view is unobstructed.
+            if result.board_badges or snap.board_race_counts:
+                updated_races: Dict[Race, int] = {}
+                for r, cnt in snap.board_race_counts.items():
+                    if cnt > 0:
+                        updated_races[r] = cnt
+                self.board_race_counts = updated_races
+                self.board_badge_total = len(result.board_badges)
+                self.golden_badge_total = sum(1 for b in result.board_badges if b.is_golden)
+        else:
+            # Under an occluding choice modal, keep remembered unoccluded counts and merge any visible side badges.
+            for r, cnt in snap.board_race_counts.items():
+                if cnt > self.board_race_counts.get(r, 0):
+                    self.board_race_counts[r] = cnt
+
+        # Merge confirmed cards' races as floor in case board badges are temporarily hidden.
+        confirmed_race_floor: Dict[Race, int] = {}
+        for c in self.confirmed_cards.values():
+            card = self.repo.cards_by_id.get(c.card_id)
+            if card is not None:
+                confirmed_race_floor[card.race] = confirmed_race_floor.get(card.race, 0) + (
+                    3 if c.is_golden else 1
+                )
+
+        merged_races = dict(self.board_race_counts)
+        for r, cnt in snap.board_race_counts.items():
+            merged_races[r] = max(merged_races.get(r, 0), cnt)
+        for r, cnt in confirmed_race_floor.items():
+            merged_races[r] = max(merged_races.get(r, 0), cnt)
+
+        # Merge self_board cleanly without losing current frame's items.
+        merged_board: List[DetectedCard] = list(snap.self_board)
+        present_ids = {c.card_id for c in merged_board}
+        for cid, cached_card in self.confirmed_cards.items():
+            if cid not in present_ids:
+                merged_board.append(
+                    cached_card.model_copy(update={"slot_index": len(merged_board)})
+                )
+
+        enriched_snap = snap.model_copy(
+            update={
+                "hero_id": snap.hero_id or self.hero_id,
+                "self_board": merged_board,
+                "board_race_counts": merged_races,
+            }
+        )
+        return result.model_copy(update={"snapshot": enriched_snap})
+
+    def format_summary(self) -> str:
+        parts: List[str] = []
+        if self.hero_id and self.hero_id in self.repo.heroes_by_id:
+            parts.append(f"指挥官：{self.repo.heroes_by_id[self.hero_id].name_zh}")
+        elif self.hero_name:
+            parts.append(f"指挥官：{self.hero_name}")
+
+        race_items = [
+            (r, cnt)
+            for r, cnt in self.board_race_counts.items()
+            if cnt > 0 and r != Race.NEUTRAL
+        ]
+        if not race_items:
+            race_items = [(r, cnt) for r, cnt in self.board_race_counts.items() if cnt > 0]
+        race_items.sort(key=lambda kv: kv[1], reverse=True)
+
+        if race_items:
+            race_desc = " / ".join(f"{_RACE_ZH.get(r, r.value)}×{cnt}" for r, cnt in race_items[:2])
+            if self.golden_badge_total > 0:
+                race_desc += f" ({self.golden_badge_total}金)"
+            parts.append(f"主力：{race_desc}")
+
+        if self.confirmed_cards:
+            names: List[str] = []
+            for item in list(self.confirmed_cards.values())[:5]:
+                card = self.repo.cards_by_id.get(item.card_id)
+                if card:
+                    names.append(f"{card.name_zh}{'★' if item.is_golden else ''}")
+            if names:
+                suffix = "…" if len(self.confirmed_cards) > 5 else ""
+                parts.append(f"已记卡牌：{'、'.join(names)}{suffix}")
+        elif race_items:
+            parts.append("悬停己方棋子可记住具体卡名")
+
+        if not parts:
+            return "空场开局 · 买牌部署后自动记忆当前阵容"
+        return " · ".join(parts)

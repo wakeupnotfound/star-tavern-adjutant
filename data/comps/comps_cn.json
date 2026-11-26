@@ -172,6 +172,296 @@
         { "slot": 3, "role": "阿塔尼斯", "reason": "回合末让所有集结卡牌额外触发一次集结" }
       ],
       "tips": "一本抓发电站与艾尔之刃把水晶塔转为虚空水晶塔，五本拿黄金舰队，六本找阿塔尼斯与净化一切。"
+    },
+    {
+      "id": "comp_terran_bc_liberator",
+      "name": "人族大和解放任务流",
+      "race": "Terran",
+      "difficulty": "中偏高",
+      "power_spike_tier": 6,
+      "synergy_tags": ["科技实验室", "任务", "终极舰船"],
+      "core_cards": [
+        { "card_id": "terran_battlecruiser_t6", "min_count": 2, "priority": 10 },
+        { "card_id": "tavern_terran_liberator_t5", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_terran_general_t5", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_terran_warfield_t6", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "terran_scv_t1",
+        "terran_hellion_t2",
+        "tavern_terran_factory_t3"
+      ],
+      "flex_cards": [
+        "tavern_terran_stetmann_t5",
+        "tavern_neutral_death_grip_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "将军 / 沃菲尔德", "reason": "优先触发全队机械任务与后勤补给" },
+        { "slot": 2, "role": "解放者", "reason": "居中铺开防卫圈清扫对手前排" },
+        { "slot": 3, "role": "战列巡洋舰（大和）", "reason": "大和炮点杀敌方核心大核" }
+      ],
+      "tips": "俗称大威天龙流：前中期靠军工厂与恶火混任务并跳本，五六本凑齐解放者+战列巡洋舰+将军锁血碾压。"
+    },
+    {
+      "id": "comp_terran_covert_addons",
+      "name": "人族隐秘行动挂件流",
+      "race": "Terran",
+      "difficulty": "中",
+      "power_spike_tier": 6,
+      "synergy_tags": ["挂件", "反应堆", "科技实验室", "高射程"],
+      "core_cards": [
+        { "card_id": "tavern_terran_covert_ops_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_terran_stetmann_t5", "min_count": 1, "priority": 10 },
+        { "card_id": "terran_reactor_t3", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_terran_raiders_t6", "min_count": 1, "priority": 9 }
+      ],
+      "transition_cards": [
+        "terran_medic_t2",
+        "terran_marauder_t3",
+        "tavern_terran_academy_t3"
+      ],
+      "flex_cards": [
+        "terran_crossfire_t4",
+        "terran_siege_tank_t4"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "斯台特曼（高科技实验室）", "reason": "优先铺满高级挂件数量激活双倍触发" },
+        { "slot": 2, "role": "隐秘行动", "reason": "每2个挂件叠加射程与全队伤害" },
+        { "slot": 3, "role": "游骑兵 / 劫掠者", "reason": "挂件切换稳定刷出雷诺狙击输出" }
+      ],
+      "tips": "多挂件体系：三本拿反应堆组件，五本找斯台特曼换高科技实验室，六本追隐秘行动与游骑兵超视距压制。"
+    },
+    {
+      "id": "comp_terran_warfield_devour",
+      "name": "人族沃菲尔德人口吞噬流",
+      "race": "Terran",
+      "difficulty": "中偏低",
+      "power_spike_tier": 5,
+      "synergy_tags": ["生化", "反应堆", "帝盾卫兵"],
+      "core_cards": [
+        { "card_id": "tavern_terran_warfield_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_terran_marine_company_t2", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_terran_academy_t3", "min_count": 1, "priority": 8 },
+        { "card_id": "tavern_terran_tauren_t3", "min_count": 1, "priority": 9 }
+      ],
+      "transition_cards": [
+        "terran_reaper_t1",
+        "tavern_terran_mech_assault_t2",
+        "terran_medic_t2"
+      ],
+      "flex_cards": [
+        "terran_marine_t4",
+        "tavern_terran_raiders_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "牛头人 / 帝盾卫兵", "reason": "前排高质量生化大兵抗住冲锋" },
+        { "slot": 2, "role": "沃菲尔德", "reason": "持续吸收出售人族单位转化250人口与精英部队" },
+        { "slot": 3, "role": "步兵连队 / 陆军学院", "reason": "不断供给枪兵与生化养料" }
+      ],
+      "tips": "上手平滑的人族运营流：二三本用步兵连队、陆军学院和牛头人叠人口质量，六本拿沃菲尔德吞噬起飞。"
+    },
+    {
+      "id": "comp_protoss_warp_chain",
+      "name": "神族折跃自动产兵流",
+      "race": "Protoss",
+      "difficulty": "中",
+      "power_spike_tier": 5,
+      "synergy_tags": ["折跃", "能量塔", "产兵"],
+      "core_cards": [
+        { "card_id": "tavern_protoss_warp_deploy_t3", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_protoss_warp_assault_t4", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_protoss_mohandar_t5", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_protoss_karax_t5", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "protoss_zealot_t1",
+        "tavern_protoss_blade_of_aiur_t1",
+        "protoss_stalker_t2"
+      ],
+      "flex_cards": [
+        "tavern_protoss_artanis_t6",
+        "protoss_carrier_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "折跃部署 / 凯拉克斯", "reason": "优先缩短折跃周期并持续自动产兵" },
+        { "slot": 2, "role": "折跃攻势", "reason": "借频繁折跃快速膨胀单卡战力" },
+        { "slot": 3, "role": "莫汉达尔", "reason": "复制折跃获得的高星单位实现战力翻倍" }
+      ],
+      "tips": "解放双手的高胜率神族流派：三本拿折跃部署、四本补折跃攻势、五本抓莫汉达尔和凯拉克斯完成闭环。"
+    },
+    {
+      "id": "comp_protoss_fenix_ten_upgrades",
+      "name": "神族金菲尼克斯十升级流",
+      "race": "Protoss",
+      "difficulty": "高",
+      "power_spike_tier": 6,
+      "synergy_tags": ["能量塔", "十升级大核", "集结"],
+      "core_cards": [
+        { "card_id": "tavern_protoss_fenix_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_protoss_artanis_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_protoss_purify_all_t6", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_protoss_power_plant_t1", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "tavern_protoss_blade_of_aiur_t1",
+        "tavern_protoss_purifier_squad_t4",
+        "protoss_immortal_t3"
+      ],
+      "flex_cards": [
+        "tavern_neutral_death_grip_t6",
+        "tavern_protoss_golden_armada_t5"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "菲尼克斯（置于金色神族卡左侧）", "reason": "借用右侧金色神族卡前5个升级达成十升级质变" },
+        { "slot": 2, "role": "金色阿塔尼斯 / 净化一切", "reason": "为菲尼克斯提供强力升级词条并触发额外集结" },
+        { "slot": 3, "role": "发电站", "reason": "转化虚空水晶塔持续拉升场强" }
+      ],
+      "tips": "大后期神族天花板：把菲尼克斯放在高价值金色神族卡左侧借满十个升级，后期团战单核一穿三。"
+    },
+    {
+      "id": "comp_zerg_zagara_150",
+      "name": "虫族扎加拉单卡满级流",
+      "race": "Zerg",
+      "difficulty": "中偏高",
+      "power_spike_tier": 6,
+      "synergy_tags": ["虫群", "150人口", "双倍升级", "大核"],
+      "core_cards": [
+        { "card_id": "tavern_zerg_zagara_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_zerg_nydus_network_t5", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_zerg_infestation_pit_t5", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_zerg_evo_chamber_t4", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "zerg_zergling_t1",
+        "zerg_roach_t2",
+        "zerg_queen_t3"
+      ],
+      "flex_cards": [
+        "tavern_zerg_leviathan_t6",
+        "tavern_zerg_dark_invasion_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "虫洞网络 + 感染深渊", "reason": "迅速将人口撑满150并靠吞噬刷出超高经济与属性" },
+        { "slot": 2, "role": "进化腔", "reason": "提升虫族多兵种基础身材" },
+        { "slot": 3, "role": "扎加拉", "reason": "满150人口后触发全额双倍升级主宰后期" }
+      ],
+      "tips": "版本顶尖大核：前期稳血跳本，五本拿虫洞网络和感染深渊凑150人口，六本追扎加拉直接质变夺冠。"
+    },
+    {
+      "id": "comp_zerg_leviathan_air",
+      "name": "虫族利维坦空军压制流",
+      "race": "Zerg",
+      "difficulty": "中",
+      "power_spike_tier": 5,
+      "synergy_tags": ["虫群", "空军", "孵化"],
+      "core_cards": [
+        { "card_id": "tavern_zerg_leviathan_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "zerg_mutalisk_t4", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_zerg_infestation_pit_t5", "min_count": 1, "priority": 9 },
+        { "card_id": "zerg_queen_t3", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "zerg_zergling_t1",
+        "zerg_roach_t2",
+        "zerg_hydralisk_t3"
+      ],
+      "flex_cards": [
+        "tavern_zerg_nydus_network_t5",
+        "zerg_ultralisk_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "左侧空军/虫族（异龙）", "reason": "置于利维坦一侧吃满守卫增益与注卵翻倍" },
+        { "slot": 2, "role": "利维坦", "reason": "进场按虫族卡牌数召唤大量腐化者并BUFF两侧" },
+        { "slot": 3, "role": "感染深渊 / 虫后", "reason": "补满虫群人口与孵化频率" }
+      ],
+      "tips": "遇到三连/突变发现利维坦时极易顺水推舟：两侧放虫族单位吃守卫，靠腐化者与异龙群制霸制空权。"
+    },
+    {
+      "id": "comp_zerg_evo_chamber",
+      "name": "虫族进化腔多兵种面板流",
+      "race": "Zerg",
+      "difficulty": "中偏低",
+      "power_spike_tier": 4,
+      "synergy_tags": ["虫群", "进化", "属性成长"],
+      "core_cards": [
+        { "card_id": "tavern_zerg_evo_chamber_t4", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_zerg_primal_hydra_t3", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_zerg_primal_tank_t4", "min_count": 1, "priority": 9 },
+        { "card_id": "zerg_lurker_t5", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "zerg_zergling_t1",
+        "zerg_roach_t2",
+        "zerg_hydralisk_t3"
+      ],
+      "flex_cards": [
+        "tavern_zerg_zagara_t6",
+        "zerg_ultralisk_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "进化腔", "reason": "尽早进场统计多种不同虫族兵种并触发成长" },
+        { "slot": 2, "role": "原始刺蛇 / 蟑螂", "reason": "快速扩充兵种种类与攻击频率" },
+        { "slot": 3, "role": "原始坦克 / 潜伏者", "reason": "高面板地面远程AOE直接推平对手" }
+      ],
+      "tips": "烂分极稳的中期发力流：场上尽量凑不同种类的虫族单位激活进化腔高额攻防，后期可转扎加拉兜底。"
+    },
+    {
+      "id": "comp_hybrid_malash_zerg",
+      "name": "万物归虫涂黑改族流",
+      "race": "Neutral",
+      "difficulty": "高",
+      "power_spike_tier": 6,
+      "synergy_tags": ["涂黑", "跨种族", "吞噬"],
+      "core_cards": [
+        { "card_id": "tavern_neutral_malash_t5", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_zerg_dark_invasion_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_zerg_nydus_network_t5", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_neutral_death_grip_t6", "min_count": 1, "priority": 8 }
+      ],
+      "transition_cards": [
+        "tavern_terran_mech_assault_t2",
+        "neutral_amon_collector_t3",
+        "zerg_queen_t3"
+      ],
+      "flex_cards": [
+        "tavern_zerg_zagara_t6",
+        "tavern_protoss_artanis_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "高价值外族核心卡", "reason": "利用马拉什虚空投影或黑暗侵袭“涂黑”转为虫族" },
+        { "slot": 2, "role": "马拉什 / 黑暗侵袭", "reason": "改族后可完整享受虫族升级与注卵体系加成" },
+        { "slot": 3, "role": "虫洞网络 + 死亡之握", "reason": "完成跨种族单位吞噬与无限经济刷牌" }
+      ],
+      "tips": "最华丽的跨族天花板：前期用机甲强袭等理财稳血跳本，五本抓马拉什、六本补黑暗侵袭将强力外族大核归入虫群。"
+    },
+    {
+      "id": "comp_neutral_fast_tech",
+      "name": "埃蒙中立经济跳本流",
+      "race": "Neutral",
+      "difficulty": "中",
+      "power_spike_tier": 5,
+      "synergy_tags": ["经济", "跨种族", "高本大核"],
+      "core_cards": [
+        { "card_id": "neutral_amon_collector_t3", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_neutral_death_grip_t6", "min_count": 1, "priority": 10 },
+        { "card_id": "tavern_neutral_malash_t5", "min_count": 1, "priority": 9 },
+        { "card_id": "tavern_neutral_odin_t6", "min_count": 1, "priority": 9 }
+      ],
+      "transition_cards": [
+        "tavern_terran_mech_assault_t2",
+        "terran_scv_t1",
+        "protoss_zealot_t1"
+      ],
+      "flex_cards": [
+        "tavern_terran_warfield_t6",
+        "tavern_zerg_leviathan_t6"
+      ],
+      "entry_order_advice": [
+        { "slot": 1, "role": "埃蒙补给官 / 机甲强袭", "reason": "提前累积经济优势实现无伤速升五六本" },
+        { "slot": 2, "role": "死亡之握（跟紧主族牌后入场）", "reason": "每回合白嫖商店同族高费牌" },
+        { "slot": 3, "role": "奥丁 / 六本终极单核", "reason": "看高本发牌灵活定型吃鸡" }
+      ],
+      "tips": "发牌杂、前期难定主族时的万金油打法：优先保血积攒经济跳五六本，利用死亡之握和马拉什随发牌切换任意顶级单核。"
     }
   ]
 }

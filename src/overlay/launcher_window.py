@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtGui import QAction, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -29,14 +30,16 @@ from PySide6.QtWidgets import (
 from src.capture.frame_diff import FrameChangeDetector
 from src.capture.win_capturer import WindowsScreenCapturer
 from src.core.config import GameDataRepository
-from src.core.models import GamePhase
-from src.core.platform import ScreenCapturerBase, WindowTrackerBase
+from src.core.models import GamePhase, OverlayState
+from src.core.platform import ScreenCapturerBase, WindowGeometry, WindowTrackerBase
 from src.detector.win_tracker import MockWindowTracker, Win32WindowTracker
 from src.engine.choice_advisor import ChoiceAdvisor
 from src.engine.coordinator import GameAdvisorEngine
+from src.engine.lineup_tracker import MatchLineupTracker
 from src.overlay.hud_window import OverlayWindow
 from src.overlay.widgets import _ui_font
 from src.overlay.win32_overlay import GlobalHotkeyManager
+from src.vision.models import VisionFrameResult
 from src.vision.pipeline import VisionPipeline
 
 
@@ -55,6 +58,114 @@ def _resolve_icon_path() -> Optional[Path]:
         if path.is_file():
             return path
     return None
+
+
+class _VisionWorker(QThread):
+    """Background capture + vision + recommendation worker so GUI thread stays zero-lag."""
+
+    frameProcessed = Signal(object, object, object)  # (WindowGeometry, Optional[OverlayState], Optional[VisionFrameResult])
+
+    def __init__(
+        self,
+        tracker: WindowTrackerBase,
+        capturer: ScreenCapturerBase,
+        pipeline: VisionPipeline,
+        lineup_tracker: MatchLineupTracker,
+        engine: GameAdvisorEngine,
+        choice_advisor: ChoiceAdvisor,
+        state_lock: threading.Lock,
+        parent: Optional[QObject] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.tracker = tracker
+        self.capturer = capturer
+        self.pipeline = pipeline
+        self.lineup_tracker = lineup_tracker
+        self.engine = engine
+        self.choice_advisor = choice_advisor
+        self._state_lock = state_lock
+        self._stop_event = threading.Event()
+        self._wake_event = threading.Event()
+        self._last_result: Optional[VisionFrameResult] = None
+        self._last_shape: Optional[tuple[int, int]] = None
+
+    def wake(self) -> None:
+        self._wake_event.set()
+
+    def stop_worker(self) -> None:
+        self._stop_event.set()
+        self._wake_event.set()
+
+    def reevaluate_last(self) -> None:
+        """Re-score last frame immediately after user locks comp, adjusts pool, or resets match."""
+        geom = self.tracker.get_window_geometry()
+        with self._state_lock:
+            if self._last_result is None:
+                return
+            enriched_vis = self.lineup_tracker.update_and_enrich(self._last_result)
+            raw_state = self.engine.evaluate(enriched_vis.snapshot, top_k=6)
+            annotations = self.choice_advisor.build_annotations(
+                enriched_vis,
+                raw_state,
+                frame_shape=self._last_shape,
+            )
+            from src.app import _enrich_overlay_state
+
+            enriched = _enrich_overlay_state(
+                raw_state,
+                enriched_vis,
+                choice_advisor=None,
+                frame_shape=self._last_shape,
+                lineup_summary=self.lineup_tracker.format_summary(),
+            ).model_copy(update={"annotations": annotations})
+        self.frameProcessed.emit(geom, enriched, enriched_vis)
+
+    def run(self) -> None:
+        from src.app import _enrich_overlay_state
+
+        while not self._stop_event.is_set():
+            geom = self.tracker.get_window_geometry()
+            if not geom.is_valid or geom.is_minimized:
+                self.frameProcessed.emit(geom, None, None)
+                self._wake_event.wait(0.75)
+                self._wake_event.clear()
+                continue
+
+            frame = self.capturer.capture_client_area(geom)
+            if frame is None:
+                self.frameProcessed.emit(geom, None, None)
+                self._wake_event.wait(0.25)
+                self._wake_event.clear()
+                continue
+
+            raw_vis = self.pipeline.process_frame(frame)
+            with self._state_lock:
+                self._last_result = raw_vis
+                self._last_shape = frame.shape[:2]
+                vis = self.lineup_tracker.update_and_enrich(raw_vis)
+                raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
+                annotations = self.choice_advisor.build_annotations(
+                    vis,
+                    raw_state,
+                    frame_shape=self._last_shape,
+                )
+                enriched = _enrich_overlay_state(
+                    raw_state,
+                    vis,
+                    choice_advisor=None,
+                    frame_shape=self._last_shape,
+                    lineup_summary=self.lineup_tracker.format_summary(),
+                ).model_copy(update={"annotations": annotations})
+
+            self.frameProcessed.emit(geom, enriched, vis)
+
+            interval = (
+                0.18
+                if vis.phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}
+                else 0.45
+            )
+            self._wake_event.wait(interval)
+            self._wake_event.clear()
 
 
 class AssistantRuntime(QObject):
@@ -85,14 +196,16 @@ class AssistantRuntime(QObject):
         self.capturer: ScreenCapturerBase = capturer or WindowsScreenCapturer()
         self.diff = FrameChangeDetector(threshold=4)
         self.pipeline = VisionPipeline(self.repo, enable_ocr=True, smooth_window=2)
+        self.lineup_tracker = MatchLineupTracker(self.repo)
         self.engine = GameAdvisorEngine(self.repo)
         self.choice_advisor = ChoiceAdvisor(self.repo)
         self.overlay = OverlayWindow()
+        self._state_lock = threading.Lock()
+        self._worker: Optional[_VisionWorker] = None
 
-        self.overlay.compLockRequested.connect(
-            lambda cid: self.engine.lock_comp(None if self.engine.locked_comp_id == cid else cid)
-        )
-        self.overlay.poolAdjustRequested.connect(self.engine.manual_adjust_pool)
+        self.overlay.compLockRequested.connect(self._on_comp_lock_requested)
+        self.overlay.poolAdjustRequested.connect(self._on_pool_adjust_requested)
+        self.overlay.matchResetRequested.connect(self._on_match_reset_requested)
 
         # Marshal pynput background hotkey callbacks safely onto the Qt GUI thread.
         self._hkToggleVisible.connect(self.toggle_overlay_visible, Qt.QueuedConnection)
@@ -109,14 +222,33 @@ class AssistantRuntime(QObject):
                 "force_recalibrate": self._hkForceRecalibrate.emit,
             }
         )
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._tick)
         self._running = False
         self._last_phase: Optional[GamePhase] = None
 
     @property
     def is_running(self) -> bool:
         return self._running
+
+    def _on_comp_lock_requested(self, comp_id: str) -> None:
+        with self._state_lock:
+            self.engine.lock_comp(None if self.engine.locked_comp_id == comp_id else comp_id)
+        if self._worker is not None:
+            self._worker.reevaluate_last()
+
+    def _on_pool_adjust_requested(self, card_id: str, delta: int) -> None:
+        with self._state_lock:
+            self.engine.manual_adjust_pool(card_id, delta)
+        if self._worker is not None:
+            self._worker.reevaluate_last()
+
+    def _on_match_reset_requested(self) -> None:
+        with self._state_lock:
+            self.lineup_tracker.reset()
+            self.engine.reset_match()
+        self.pipeline.ocr.clear_cache()
+        self.logMessage.emit("已开启新对局记忆：清空已识别阵容与锁定状态")
+        if self._worker is not None:
+            self._worker.reevaluate_last()
 
     def start(self) -> bool:
         if self._running:
@@ -135,15 +267,31 @@ class AssistantRuntime(QObject):
             self.logMessage.emit("已启动副官（可点击「离线截图预览」体验实机覆盖效果）")
             return True
 
-        self._timer.start(1500)
-        self.statusUpdated.emit("运行中 — 正在监测《星际争霸2》窗口…")
-        self.logMessage.emit("已启动副官，正在监测《星际争霸2》无边框/窗口化画面")
+        worker = _VisionWorker(
+            tracker=self.tracker,
+            capturer=self.capturer,
+            pipeline=self.pipeline,
+            lineup_tracker=self.lineup_tracker,
+            engine=self.engine,
+            choice_advisor=self.choice_advisor,
+            state_lock=self._state_lock,
+        )
+        worker.frameProcessed.connect(self._on_worker_frame, Qt.QueuedConnection)
+        self._worker = worker
+        worker.start()
+
+        self.statusUpdated.emit("运行中 — 正在秒级监测《星际争霸2》窗口…")
+        self.logMessage.emit("已启动后台高速识别线程，正在监测《星际争霸2》画面")
         return True
 
     def stop(self) -> None:
         if not self._running:
             return
-        self._timer.stop()
+        if self._worker is not None:
+            self._worker.stop_worker()
+            self._worker.wait(2000)
+            self._worker.deleteLater()
+            self._worker = None
         self._hotkeys.stop()
         if self.overlay.isVisible():
             self.overlay.hide()
@@ -172,54 +320,36 @@ class AssistantRuntime(QObject):
     def force_rescan(self) -> None:
         self.diff.reset()
         self.pipeline.smoother.reset()
+        self.pipeline.ocr.clear_cache()
         self.overlay.reset_sidebar_position()
         self.logMessage.emit("已触发强制重识别与侧栏复位校准")
-        if self._running and self._timer.isActive():
-            self._tick()
+        if self._worker is not None:
+            self._worker.wake()
 
-    def _tick(self) -> None:
+    def _on_worker_frame(
+        self,
+        geom: WindowGeometry,
+        enriched: Optional[OverlayState],
+        vis: Optional[VisionFrameResult],
+    ) -> None:
         if not self._running:
             return
-        geom = self.tracker.get_window_geometry()
         self.overlay.sync_geometry(geom)
         if not geom.is_valid or geom.is_minimized:
-            self._timer.setInterval(1500)
             self.statusUpdated.emit("运行中 — 等待《星际争霸2》进入前台…")
             return
-
-        frame = self.capturer.capture_client_area(geom)
-        if frame is None or not self.diff.has_changed(frame):
+        if enriched is None or vis is None:
             return
 
-        vis = self.pipeline.process_frame(frame)
-        if vis.phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}:
-            self._timer.setInterval(333)
-        else:
-            self._timer.setInterval(1500)
-
-        raw_state = self.engine.evaluate(vis.snapshot)
-        annotations = self.choice_advisor.build_annotations(
-            vis,
-            raw_state,
-            frame_shape=frame.shape[:2],
-        )
-        from src.app import _enrich_overlay_state
-
-        enriched = _enrich_overlay_state(
-            raw_state,
-            vis,
-            choice_advisor=None,
-            frame_shape=frame.shape[:2],
-        ).model_copy(update={"annotations": annotations})
         self.overlay.update_state(enriched, vision_result=vis)
 
         if vis.phase != self._last_phase:
             self._last_phase = vis.phase
             self.statusUpdated.emit(
-                f"已连接游戏 · {vis.phase.value} · T{vis.hud.tavern_tier}"
+                f"已连接游戏 · {vis.phase.value} · T{vis.hud.tavern_tier} ({vis.latency_ms:.0f}ms)"
             )
             self.logMessage.emit(
-                f"阶段切换 -> {vis.phase.value} (T{vis.hud.tavern_tier}, 推荐标注 {len(annotations)} 处)"
+                f"阶段切换 -> {vis.phase.value} (T{vis.hud.tavern_tier}, {vis.latency_ms:.0f}ms, 推荐 {len(enriched.annotations)} 处)"
             )
 
     def shutdown(self) -> None:

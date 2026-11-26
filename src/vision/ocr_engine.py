@@ -1,21 +1,25 @@
-"""Lazy-loading RapidOCR wrapper with small-crop upscaling and padding."""
+"""Lazy-loading RapidOCR wrapper with crop-hash LRU caching and fast rec-only mode."""
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import re
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import cv2
 import numpy as np
 
 
 class LocalOcrEngine:
-    """Pure local ONNX OCR engine using RapidOCR with safe lazy initialization."""
+    """Pure local ONNX OCR engine using RapidOCR with safe lazy initialization & LRU cache."""
+
+    _MAX_CACHE = 256
 
     def __init__(self) -> None:
         self._engine = None
         self._init_attempted = False
         self._available = False
+        self._cache: OrderedDict[Tuple[str, int, int, bytes], Any] = OrderedDict()
 
     def _ensure_loaded(self) -> bool:
         if self._init_attempted:
@@ -34,6 +38,30 @@ class LocalOcrEngine:
     @property
     def available(self) -> bool:
         return self._ensure_loaded()
+
+    def clear_cache(self) -> None:
+        self._cache.clear()
+
+    @staticmethod
+    def _cache_key(mode_tag: str, crop: np.ndarray) -> Tuple[str, int, int, bytes]:
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if crop.ndim == 3 else crop
+        thumb = cv2.resize(gray, (24, 8), interpolation=cv2.INTER_AREA)
+        # Quantize slightly to tolerate 1-LSB video compression jitter on live captures.
+        quant = (thumb >> 3).tobytes()
+        h, w = crop.shape[:2]
+        return (mode_tag, h, w, quant)
+
+    def _cache_get(self, key: Tuple[str, int, int, bytes]) -> Optional[Any]:
+        val = self._cache.get(key)
+        if val is not None:
+            self._cache.move_to_end(key)
+        return val
+
+    def _cache_put(self, key: Tuple[str, int, int, bytes], val: Any) -> None:
+        self._cache[key] = val
+        self._cache.move_to_end(key)
+        while len(self._cache) > self._MAX_CACHE:
+            self._cache.popitem(last=False)
 
     @staticmethod
     def _prepare_crop(crop: np.ndarray) -> np.ndarray:
@@ -54,20 +82,25 @@ class LocalOcrEngine:
     def read_lines(self, crop: np.ndarray) -> List[Tuple[str, float]]:
         if crop is None or crop.size == 0 or not self._ensure_loaded():
             return []
+        key = self._cache_key("lines", crop)
+        cached = self._cache_get(key)
+        if cached is not None:
+            return cached
+
         prepared = self._prepare_crop(crop)
         try:
             result, _ = self._engine(prepared)
         except Exception:
             return []
-        if not result:
-            return []
         lines: List[Tuple[str, float]] = []
-        for item in result:
-            if len(item) >= 3:
-                text = str(item[1]).strip()
-                conf = float(item[2])
-                if text:
-                    lines.append((text, conf))
+        if result:
+            for item in result:
+                if len(item) >= 3:
+                    text = str(item[1]).strip()
+                    conf = float(item[2])
+                    if text:
+                        lines.append((text, conf))
+        self._cache_put(key, lines)
         return lines
 
     def read_text(self, crop: np.ndarray) -> Tuple[str, float]:
@@ -78,6 +111,39 @@ class LocalOcrEngine:
         avg_conf = sum(conf for _, conf in lines) / len(lines)
         return joined, avg_conf
 
+    def read_single_line_raw(self, crop: np.ndarray) -> Tuple[str, float]:
+        """Fast recognizer-only pass directly on lightly upscaled BGR crop (no DBNet det)."""
+        if crop is None or crop.size == 0 or not self._ensure_loaded():
+            return "", 0.0
+        key = self._cache_key("raw_rec", crop)
+        cached = self._cache_get(key)
+        if cached is not None:
+            return cached
+
+        img = cv2.cvtColor(crop, cv2.COLOR_GRAY2BGR) if crop.ndim == 2 else crop
+        h, w = img.shape[:2]
+        scale = min(2.0, max(1.0, 48.0 / max(1, h)))
+        if scale > 1.01:
+            img = cv2.resize(
+                img,
+                (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+                interpolation=cv2.INTER_CUBIC,
+            )
+        try:
+            out, _ = self._engine(img, use_det=False, use_cls=False)
+        except Exception:
+            return "", 0.0
+        res = (str(out[0][0]).strip(), float(out[0][1])) if out and out[0][0] else ("", 0.0)
+        self._cache_put(key, res)
+        return res
+
+    def read_title_fast(self, crop: np.ndarray, min_conf: float = 0.65) -> Tuple[str, float]:
+        """Recognizer-only fast pass for single-line titles with full det+rec fallback."""
+        text, conf = self.read_single_line_raw(crop)
+        if text and conf >= min_conf:
+            return text, conf
+        return self.read_text(crop)
+
     def read_single_line_bright(
         self,
         crop: np.ndarray,
@@ -86,9 +152,15 @@ class LocalOcrEngine:
         """Fast recognizer-only pass for tight bright-on-dark HUD numbers/fractions."""
         if crop is None or crop.size == 0 or not self._ensure_loaded():
             return "", 0.0
+        key = self._cache_key(f"bright_{thresh}", crop)
+        cached = self._cache_get(key)
+        if cached is not None:
+            return cached
+
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if crop.ndim == 3 else crop
         fg_ys, fg_xs = np.where(gray >= thresh)
         if len(fg_xs) == 0:
+            self._cache_put(key, ("", 0.0))
             return "", 0.0
         pad = 4
         x0 = max(0, int(fg_xs.min()) - pad)
@@ -109,9 +181,9 @@ class LocalOcrEngine:
             out, _ = self._engine(padded, use_det=False, use_cls=False)
         except Exception:
             return "", 0.0
-        if not out:
-            return "", 0.0
-        return str(out[0][0]).strip(), float(out[0][1])
+        res = (str(out[0][0]).strip(), float(out[0][1])) if out and out[0][0] else ("", 0.0)
+        self._cache_put(key, res)
+        return res
 
     @staticmethod
     def parse_fraction(text: str) -> Optional[Tuple[int, int]]:

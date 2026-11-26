@@ -34,13 +34,15 @@ class GameAdvisorEngine:
         self.locked_comp_id = None
         self.pool_tracker.reset_match()
 
-    def evaluate(self, snapshot: BoardSnapshot) -> OverlayState:
+    def evaluate(self, snapshot: BoardSnapshot, top_k: int = 3) -> OverlayState:
         self.pool_tracker.update_from_snapshot(snapshot)
-        top_comps = self.comp_advisor.recommend(
+        total_comps = max(top_k, len(self.repo.comp_catalog.comps))
+        all_comps = self.comp_advisor.recommend(
             snapshot,
             locked_comp_id=self.locked_comp_id,
-            top_k=3,
+            top_k=total_comps,
         )
+        top_comps = all_comps[: max(1, top_k)]
         shop_highlights = self.pick_scorer.score_shop(
             snapshot,
             top_comps=top_comps,
@@ -76,6 +78,7 @@ class GameAdvisorEngine:
             hero_id=snapshot.hero_id,
             locked_comp_id=self.locked_comp_id,
             top_comps=top_comps,
+            all_comps=all_comps,
             pool_watchlist=pool_watchlist,
             shop_highlights=shop_highlights,
         )
