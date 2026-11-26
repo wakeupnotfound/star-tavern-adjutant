@@ -32,10 +32,12 @@ from src.capture.win_capturer import WindowsScreenCapturer
 from src.core.config import GameDataRepository
 from src.core.models import GamePhase, OverlayState
 from src.core.platform import ScreenCapturerBase, WindowGeometry, WindowTrackerBase
+from src.detector.sc2_client_api import SC2ClientStatus, SC2LocalApiClient
 from src.detector.win_tracker import MockWindowTracker, Win32WindowTracker
 from src.engine.choice_advisor import ChoiceAdvisor
 from src.engine.coordinator import GameAdvisorEngine
 from src.engine.lineup_tracker import MatchLineupTracker
+from src.engine.opponent_tracker import OpponentIntelTracker
 from src.overlay.hud_window import OverlayWindow
 from src.overlay.theme import (
     SLIM_SCROLLBAR_QSS,
@@ -78,6 +80,8 @@ class _VisionWorker(QThread):
         capturer: ScreenCapturerBase,
         pipeline: VisionPipeline,
         lineup_tracker: MatchLineupTracker,
+        opponent_tracker: OpponentIntelTracker,
+        sc2_api: SC2LocalApiClient,
         engine: GameAdvisorEngine,
         choice_advisor: ChoiceAdvisor,
         state_lock: threading.Lock,
@@ -88,6 +92,8 @@ class _VisionWorker(QThread):
         self.capturer = capturer
         self.pipeline = pipeline
         self.lineup_tracker = lineup_tracker
+        self.opponent_tracker = opponent_tracker
+        self.sc2_api = sc2_api
         self.engine = engine
         self.choice_advisor = choice_advisor
         self._state_lock = state_lock
@@ -95,6 +101,7 @@ class _VisionWorker(QThread):
         self._wake_event = threading.Event()
         self._last_result: Optional[VisionFrameResult] = None
         self._last_shape: Optional[tuple[int, int]] = None
+        self._last_api_status = SC2ClientStatus()
 
     def wake(self) -> None:
         self._wake_event.set()
@@ -103,29 +110,64 @@ class _VisionWorker(QThread):
         self._stop_event.set()
         self._wake_event.set()
 
+    def _assemble_locked(
+        self,
+        raw_vis: VisionFrameResult,
+        frame_shape: Optional[tuple[int, int]],
+        api_status: SC2ClientStatus,
+    ) -> tuple[VisionFrameResult, OverlayState]:
+        from src.app import _enrich_overlay_state
+
+        if raw_vis.phase == GamePhase.COMBAT:
+            self.opponent_tracker.record_combat_readout(raw_vis.hud)
+
+        if self.opponent_tracker.scouting_opponent_id:
+            self.opponent_tracker.record_scout_frame(raw_vis)
+            vis = self.lineup_tracker.build_preserved_snapshot(raw_vis)
+        else:
+            vis = self.lineup_tracker.update_and_enrich(raw_vis)
+
+        opp_snaps = self.opponent_tracker.build_opponent_snapshots()
+        if opp_snaps:
+            vis = vis.model_copy(
+                update={"snapshot": vis.snapshot.model_copy(update={"opponents": opp_snaps})}
+            )
+
+        raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
+        enriched = _enrich_overlay_state(
+            raw_state,
+            vis,
+            choice_advisor=self.choice_advisor,
+            frame_shape=frame_shape,
+            lineup_summary=self.lineup_tracker.format_summary(),
+            opponent_tracker=self.opponent_tracker,
+            sc2_status=api_status,
+        )
+        return vis, enriched
+
     def reevaluate_last(self) -> None:
-        """Re-score last frame immediately after user locks comp, adjusts pool, or resets match."""
+        """Re-score last frame immediately after user locks comp, scouts, or resets match."""
         geom = self.tracker.get_window_geometry()
         with self._state_lock:
             if self._last_result is None:
                 return
-            enriched_vis = self.lineup_tracker.update_and_enrich(self._last_result)
-            raw_state = self.engine.evaluate(enriched_vis.snapshot, top_k=6)
-            from src.app import _enrich_overlay_state
-
-            enriched = _enrich_overlay_state(
-                raw_state,
-                enriched_vis,
-                choice_advisor=self.choice_advisor,
-                frame_shape=self._last_shape,
-                lineup_summary=self.lineup_tracker.format_summary(),
+            vis, enriched = self._assemble_locked(
+                self._last_result,
+                self._last_shape,
+                self._last_api_status,
             )
-        self.frameProcessed.emit(geom, enriched, enriched_vis)
+        self.frameProcessed.emit(geom, enriched, vis)
 
     def run(self) -> None:
-        from src.app import _enrich_overlay_state
-
         while not self._stop_event.is_set():
+            api_status = self.sc2_api.poll()
+            if self.sc2_api.detect_new_match_transition(api_status):
+                with self._state_lock:
+                    self.lineup_tracker.reset()
+                    self.opponent_tracker.reset()
+                    self.engine.reset_match()
+                self.pipeline.ocr.clear_cache()
+
             geom = self.tracker.get_window_geometry()
             if not geom.is_valid or geom.is_minimized:
                 self.frameProcessed.emit(geom, None, None)
@@ -144,14 +186,12 @@ class _VisionWorker(QThread):
             with self._state_lock:
                 self._last_result = raw_vis
                 self._last_shape = frame.shape[:2]
-                vis = self.lineup_tracker.update_and_enrich(raw_vis)
-                raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
-                enriched = _enrich_overlay_state(
-                    raw_state,
-                    vis,
-                    choice_advisor=self.choice_advisor,
-                    frame_shape=self._last_shape,
-                    lineup_summary=self.lineup_tracker.format_summary(),
+                self._last_api_status = api_status
+                self.opponent_tracker.sync_from_sc2_api(api_status)
+                vis, enriched = self._assemble_locked(
+                    raw_vis,
+                    self._last_shape,
+                    api_status,
                 )
 
             self.frameProcessed.emit(geom, enriched, vis)
@@ -194,6 +234,8 @@ class AssistantRuntime(QObject):
         self.diff = FrameChangeDetector(threshold=4)
         self.pipeline = VisionPipeline(self.repo, enable_ocr=True, smooth_window=2)
         self.lineup_tracker = MatchLineupTracker(self.repo)
+        self.sc2_api = SC2LocalApiClient()
+        self.opponent_tracker = OpponentIntelTracker(self.repo)
         self.engine = GameAdvisorEngine(self.repo)
         self.choice_advisor = ChoiceAdvisor(self.repo)
         self.overlay = OverlayWindow()
@@ -203,6 +245,8 @@ class AssistantRuntime(QObject):
         self.overlay.compLockRequested.connect(self._on_comp_lock_requested)
         self.overlay.poolAdjustRequested.connect(self._on_pool_adjust_requested)
         self.overlay.matchResetRequested.connect(self._on_match_reset_requested)
+        self.overlay.scoutTargetChanged.connect(self._on_scout_target_changed)
+        self.overlay.opponentEliminated.connect(self._on_opponent_eliminated)
 
         # Marshal pynput background hotkey callbacks safely onto the Qt GUI thread.
         self._hkToggleVisible.connect(self.toggle_overlay_visible, Qt.QueuedConnection)
@@ -241,9 +285,28 @@ class AssistantRuntime(QObject):
     def _on_match_reset_requested(self) -> None:
         with self._state_lock:
             self.lineup_tracker.reset()
+            self.opponent_tracker.reset()
             self.engine.reset_match()
         self.pipeline.ocr.clear_cache()
-        self.logMessage.emit("已开启新对局记忆：清空已识别阵容与锁定状态")
+        self.logMessage.emit("已开启新对局记忆：清空已识别阵容、对手情报与锁定状态")
+        if self._worker is not None:
+            self._worker.reevaluate_last()
+
+    def _on_scout_target_changed(self, target_id: object) -> None:
+        oid = str(target_id) if target_id else None
+        with self._state_lock:
+            chosen = self.opponent_tracker.set_scouting_target(oid)
+        if chosen:
+            self.logMessage.emit(f"切换侦查视角 -> {chosen}（当前画面不污染己方阵容）")
+        else:
+            self.logMessage.emit("切回己方视角监控")
+        if self._worker is not None:
+            self._worker.reevaluate_last()
+
+    def _on_opponent_eliminated(self, opponent_id: str) -> None:
+        with self._state_lock:
+            self.opponent_tracker.mark_eliminated(opponent_id)
+        self.logMessage.emit(f"标记对手 {opponent_id} 淘汰 · 其占用的卡牌已返还牌库")
         if self._worker is not None:
             self._worker.reevaluate_last()
 
@@ -269,6 +332,8 @@ class AssistantRuntime(QObject):
             capturer=self.capturer,
             pipeline=self.pipeline,
             lineup_tracker=self.lineup_tracker,
+            opponent_tracker=self.opponent_tracker,
+            sc2_api=self.sc2_api,
             engine=self.engine,
             choice_advisor=self.choice_advisor,
             state_lock=self._state_lock,

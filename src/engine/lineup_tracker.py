@@ -197,6 +197,26 @@ class MatchLineupTracker:
         )
         return result.model_copy(update={"snapshot": enriched_snap})
 
+    def build_preserved_snapshot(self, result: VisionFrameResult) -> VisionFrameResult:
+        """Preserve the player's own board/races untouched while scouting an opponent's camera."""
+        snap = result.snapshot
+        merged_races = dict(self.board_race_counts)
+        for c in self.confirmed_cards.values():
+            card = self.repo.cards_by_id.get(c.card_id)
+            if card is not None:
+                merged_races[card.race] = max(
+                    merged_races.get(card.race, 0),
+                    3 if c.is_golden else 1,
+                )
+        enriched_snap = snap.model_copy(
+            update={
+                "hero_id": self.hero_id or snap.hero_id,
+                "self_board": list(self.confirmed_cards.values()),
+                "board_race_counts": merged_races,
+            }
+        )
+        return result.model_copy(update={"snapshot": enriched_snap})
+
     def format_summary(self) -> str:
         parts: List[str] = []
         if self.hero_id and self.hero_id in self.repo.heroes_by_id:

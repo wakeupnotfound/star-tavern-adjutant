@@ -55,6 +55,8 @@ class HudReadout(BaseModel):
     gas: int = Field(default=0, ge=0)
     gas_max: int = Field(default=0, ge=0)
     combat_power: int = Field(default=0, ge=0)
+    combat_self_power: int = Field(default=0, ge=0)
+    combat_opp_power: int = Field(default=0, ge=0)
     timer_text: str = ""
     hero_name: Optional[str] = None
     deploy_card_name: Optional[str] = None

@@ -23,10 +23,12 @@ from src.core.platform import (
 )
 
 configure_utf8_stdio()
+from src.detector.sc2_client_api import SC2ClientStatus
 from src.detector.win_tracker import MockWindowTracker, Win32WindowTracker
 from src.engine.choice_advisor import ChoiceAdvisor
 from src.engine.coordinator import GameAdvisorEngine
 from src.engine.lineup_tracker import MatchLineupTracker
+from src.engine.opponent_tracker import OpponentIntelTracker
 from src.vision.models import VisionFrameResult
 from src.vision.pipeline import VisionPipeline
 
@@ -37,6 +39,8 @@ def _enrich_overlay_state(
     choice_advisor: Optional[ChoiceAdvisor] = None,
     frame_shape: Optional[tuple[int, int]] = None,
     lineup_summary: str = "",
+    opponent_tracker: Optional[OpponentIntelTracker] = None,
+    sc2_status: Optional[SC2ClientStatus] = None,
 ) -> OverlayState:
     highlight_rects = VisionPipeline.build_highlight_rects(vision_result)
     badges_summary: List[str] = []
@@ -68,6 +72,21 @@ def _enrich_overlay_state(
             "detected_badges_summary": badges_summary,
             "current_lineup_summary": lineup_summary or state.current_lineup_summary,
             "upgrade_cost": vision_result.hud.upgrade_cost,
+            "sc2_api_connected": bool(sc2_status.reachable) if sc2_status else (
+                opponent_tracker.api_connected if opponent_tracker else state.sc2_api_connected
+            ),
+            "alive_players_count": (
+                opponent_tracker.alive_players_count() if opponent_tracker else state.alive_players_count
+            ),
+            "scouting_opponent_id": (
+                opponent_tracker.scouting_opponent_id if opponent_tracker else state.scouting_opponent_id
+            ),
+            "combat_matchup_summary": (
+                opponent_tracker.last_combat_matchup if opponent_tracker else state.combat_matchup_summary
+            ),
+            "opponent_summaries": (
+                opponent_tracker.build_summaries() if opponent_tracker else state.opponent_summaries
+            ),
             "active_panel_title": active_title,
             "active_modal_kind": active_modal,
             "parse_latency_ms": vision_result.latency_ms,

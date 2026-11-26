@@ -255,6 +255,15 @@ class ChoiceCatalog(BaseModel):
     hero_tiers: Dict[str, Dict[str, str]] = Field(default_factory=dict)
 
 
+class OpponentIntelSummary(BaseModel):
+    opponent_id: str
+    name: str
+    alive: bool = True
+    dominant_race: Optional[Race] = None
+    known_cards: List[str] = Field(default_factory=list)
+    last_power: int = 0
+
+
 class OverlayState(BaseModel):
     phase: GamePhase
     tavern_tier: int
@@ -271,6 +280,11 @@ class OverlayState(BaseModel):
     upgrade_cost: Optional[int] = None
     should_upgrade_now: bool = False
     upgrade_advice: str = ""
+    sc2_api_connected: bool = False
+    alive_players_count: int = 0
+    scouting_opponent_id: Optional[str] = None
+    combat_matchup_summary: str = ""
+    opponent_summaries: List[OpponentIntelSummary] = Field(default_factory=list)
     active_panel_title: Optional[str] = None
     active_modal_kind: Optional[str] = None
     parse_latency_ms: float = 0.0

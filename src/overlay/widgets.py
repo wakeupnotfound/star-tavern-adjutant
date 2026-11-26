@@ -21,6 +21,7 @@ from src.core.models import (
     CompRecommendation,
     GamePhase,
     HighlightLevel,
+    OpponentIntelSummary,
     OverlayAnnotation,
     OverlayState,
     PixelRect,
@@ -302,6 +303,8 @@ class TacticalSidebar(QFrame):
     compLockToggled = Signal(str)
     poolAdjusted = Signal(str, int)
     matchResetRequested = Signal()
+    scoutTargetChanged = Signal(object)
+    opponentEliminated = Signal(str)
     collapseToggled = Signal(bool)
     interactiveToggled = Signal(bool)
     dragMoved = Signal(int, int)
@@ -312,6 +315,8 @@ class TacticalSidebar(QFrame):
         self._collapsed = False
         self._interactive = True
         self._locked_comp_id: Optional[str] = None
+        self._scouting_opponent_id: Optional[str] = None
+        self._alive_opponent_ids: List[str] = []
         self._race_filter: Optional[Race] = None
         self._last_all_comps: List[CompRecommendation] = []
         self._filter_buttons: Dict[Optional[Race], QPushButton] = {}
@@ -500,6 +505,47 @@ class TacticalSidebar(QFrame):
         det_lay.addWidget(det_title)
         det_lay.addWidget(self.detection_detail)
         self.scroll_layout.addWidget(self.detection_box)
+
+        # Opponent Intel & Scouting SpotlightCard
+        self.opponent_box = SpotlightCard(accent_color="#818CF8", radius=10)
+        opp_lay = QVBoxLayout(self.opponent_box)
+        opp_lay.setContentsMargins(10, 8, 10, 8)
+        opp_lay.setSpacing(4)
+
+        opp_top = QHBoxLayout()
+        opp_top.setSpacing(5)
+        opp_title = QLabel("对手情报 & 侦查")
+        opp_title.setObjectName("SectionTitle")
+        opp_top.addWidget(opp_title)
+
+        self.api_status_badge = QLabel("画面追踪")
+        self.api_status_badge.setFont(mono_font(8, bold=True))
+        self.api_status_badge.setStyleSheet(
+            "padding: 1px 5px; border-radius: 5px; "
+            "background-color: rgba(255, 255, 255, 14); color: #A1A1AA; "
+            "border: 1px solid rgba(255, 255, 255, 22);"
+        )
+        opp_top.addWidget(self.api_status_badge)
+        opp_top.addStretch(1)
+
+        self.scout_toggle_btn = QPushButton("侦查: 己方")
+        self.scout_toggle_btn.setFixedHeight(20)
+        self.scout_toggle_btn.setCursor(Qt.PointingHandCursor)
+        self.scout_toggle_btn.setToolTip("切镜头查看对手前点此切换目标，不污染己方阵容并自动扣减牌库")
+        self.scout_toggle_btn.clicked.connect(self._on_cycle_scout_clicked)
+        opp_top.addWidget(self.scout_toggle_btn)
+        opp_lay.addLayout(opp_top)
+
+        self.opponent_hint_lbl = QLabel("正常视角记录己方；切镜头看对手时点右上按钮切换")
+        self.opponent_hint_lbl.setWordWrap(True)
+        self.opponent_hint_lbl.setFont(ui_font(10))
+        self.opponent_hint_lbl.setStyleSheet("color: #A1A1AA;")
+        opp_lay.addWidget(self.opponent_hint_lbl)
+
+        self.opponents_container = QVBoxLayout()
+        self.opponents_container.setSpacing(3)
+        opp_lay.addLayout(self.opponents_container)
+        self.scroll_layout.addWidget(self.opponent_box)
 
         # Comp recommendations section header + 21st.dev Segmented Control
         comp_hdr_row = QHBoxLayout()
@@ -739,9 +785,96 @@ class TacticalSidebar(QFrame):
             det_lines.append(" · ".join(state.detected_badges_summary[:6]))
         self.detection_detail.setText("\n".join(det_lines) if det_lines else "正常扫描商店与棋盘…")
 
+        self._render_opponents(state)
         self._last_all_comps = list(state.all_comps or state.top_comps)
         self._render_comps(self._last_all_comps)
         self._render_pool(state.pool_watchlist)
+
+    def _on_cycle_scout_clicked(self) -> None:
+        pool = list(self._alive_opponent_ids) if self._alive_opponent_ids else ["opp_1", "opp_2", "opp_3"]
+        if self._scouting_opponent_id is None:
+            next_id: Optional[str] = pool[0]
+        elif self._scouting_opponent_id not in pool:
+            next_id = pool[0]
+        else:
+            idx = pool.index(self._scouting_opponent_id)
+            next_id = None if (idx + 1 >= len(pool)) else pool[idx + 1]
+        self.scoutTargetChanged.emit(next_id)
+
+    def _render_opponents(self, state: OverlayState) -> None:
+        self._scouting_opponent_id = state.scouting_opponent_id
+        self._alive_opponent_ids = [o.opponent_id for o in state.opponent_summaries if o.alive]
+
+        if state.sc2_api_connected:
+            alive_txt = f"6119已连·存{state.alive_players_count or len(self._alive_opponent_ids) + 1}"
+            self.api_status_badge.setText(alive_txt)
+            self.api_status_badge.setStyleSheet(
+                "padding: 1px 5px; border-radius: 5px; "
+                "background-color: rgba(52, 211, 153, 24); color: #34D399; "
+                "border: 1px solid rgba(52, 211, 153, 85);"
+            )
+        else:
+            self.api_status_badge.setText("画面追踪")
+            self.api_status_badge.setStyleSheet(
+                "padding: 1px 5px; border-radius: 5px; "
+                "background-color: rgba(255, 255, 255, 14); color: #A1A1AA; "
+                "border: 1px solid rgba(255, 255, 255, 22);"
+            )
+
+        scout_name = ""
+        if state.scouting_opponent_id:
+            for o in state.opponent_summaries:
+                if o.opponent_id == state.scouting_opponent_id:
+                    scout_name = o.name
+                    break
+            scout_name = scout_name or state.scouting_opponent_id
+            self.scout_toggle_btn.setText(f"侦查:{scout_name[:5]}")
+            self.scout_toggle_btn.setStyleSheet(
+                "background-color: rgba(251, 191, 36, 45); color: #FBBF24; "
+                "border: 1px solid rgba(251, 191, 36, 150); font-weight: bold;"
+            )
+            self.opponent_box.set_accent("#FBBF24", highlighted=True)
+            self.opponent_hint_lbl.setText(
+                f"正在侦查「{scout_name}」：所见棋盘仅记入该对手，不污染己方"
+            )
+            self.opponent_hint_lbl.setStyleSheet("color: #FDE68A;")
+        else:
+            self.scout_toggle_btn.setText("侦查:己方")
+            self.scout_toggle_btn.setStyleSheet("")
+            self.opponent_box.set_accent("#818CF8", highlighted=False)
+            if state.combat_matchup_summary:
+                self.opponent_hint_lbl.setText(state.combat_matchup_summary)
+                self.opponent_hint_lbl.setStyleSheet("color: #7DD3FC;")
+            else:
+                self.opponent_hint_lbl.setText("切视角看对手时点右上角「侦查」，不污染己方阵容")
+                self.opponent_hint_lbl.setStyleSheet("color: #A1A1AA;")
+
+        self._clear_layout(self.opponents_container)
+        visible_opps = [
+            o for o in state.opponent_summaries
+            if (o.known_cards or o.dominant_race is not None or state.sc2_api_connected or not o.alive)
+        ]
+        for opp in visible_opps[:4]:
+            row = QHBoxLayout()
+            row.setSpacing(4)
+            race_txt = f"[{_RACE_SHORT[opp.dominant_race]}]" if opp.dominant_race else ""
+            cards_txt = "、".join(opp.known_cards[:2]) if opp.known_cards else (
+                "未侦查" if opp.alive else "已淘汰(返池)"
+            )
+            lbl = QLabel(f"{opp.name} {race_txt} · {cards_txt}".strip())
+            lbl.setFont(ui_font(9))
+            lbl.setStyleSheet(
+                "color: #D4D4D8;" if opp.alive else "color: #52525B; text-decoration: line-through;"
+            )
+            row.addWidget(lbl, 1)
+            if opp.alive:
+                elim_btn = QPushButton("淘汰")
+                elim_btn.setFixedHeight(18)
+                elim_btn.setStyleSheet("font-size: 9px; padding: 0px 5px;")
+                oid = opp.opponent_id
+                elim_btn.clicked.connect(lambda _=False, target=oid: self.opponentEliminated.emit(target))
+                row.addWidget(elim_btn)
+            self.opponents_container.addLayout(row)
 
     def _render_comps(self, comps: List[CompRecommendation]) -> None:
         self._clear_layout(self.comps_container)

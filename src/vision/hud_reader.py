@@ -107,6 +107,28 @@ class HudReader:
                     timer_text, _ = self.ocr.read_single_line_bright(timer_crop, thresh=170)
             return HudReadout(hero_name=hero_name, timer_text=timer_text)
 
+        if phase == GamePhase.COMBAT:
+            self_pwr = 0
+            opp_pwr = 0
+            if use_ocr and self.ocr is not None:
+                self_crop = self._crop_field(frame, profile, "combat_self_power")
+                if self_crop is not None:
+                    text, _ = self.ocr.read_single_line_raw(self_crop)
+                    val = self.ocr.parse_int(text)
+                    if val is not None:
+                        self_pwr = val
+                opp_crop = self._crop_field(frame, profile, "combat_opp_power")
+                if opp_crop is not None:
+                    text, _ = self.ocr.read_single_line_raw(opp_crop)
+                    val = self.ocr.parse_int(text)
+                    if val is not None:
+                        opp_pwr = val
+            return HudReadout(
+                combat_power=self_pwr,
+                combat_self_power=self_pwr,
+                combat_opp_power=opp_pwr,
+            )
+
         if phase != GamePhase.TAVERN_PREP:
             return HudReadout()
 
