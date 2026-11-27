@@ -45,8 +45,8 @@ class PanelDetector:
             return []
 
         h, w = frame.shape[:2]
-        scale_x = w / 2560.0
-        scale_y = h / 1440.0
+        # SC2 scales 2D card popups/modals uniformly with viewport height across 16:9, 16:10, and 21:9.
+        scale = h / 1440.0
 
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
         blue_border = (
@@ -70,8 +70,8 @@ class PanelDetector:
         border_mask = (blue_border | gold_border | green_border).astype(np.uint8) * 255
         contours, _ = cv2.findContours(border_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-        min_w, max_w = int(round(345 * scale_x)), int(round(425 * scale_x))
-        min_h, max_h = int(round(450 * scale_y)), int(round(545 * scale_y))
+        min_w, max_w = int(round(340 * scale)), int(round(435 * scale))
+        min_h, max_h = int(round(445 * scale)), int(round(550 * scale))
 
         raw_rects: List[PixelRect] = []
         for cnt in contours:
@@ -93,7 +93,7 @@ class PanelDetector:
         # Determine golden vs blue border per panel.
         is_golden_flags: List[bool] = []
         teal_ratios: List[float] = []
-        band_px = max(2, int(round(6 * scale_y)))
+        band_px = max(2, int(round(6 * scale)))
         for rect in deduped:
             patch_g = gold_border[rect.y : rect.y + rect.height, rect.x : rect.x + rect.width]
             patch_b = blue_border[rect.y : rect.y + rect.height, rect.x : rect.x + rect.width]
@@ -119,7 +119,7 @@ class PanelDetector:
             rects=deduped,
             is_golden_flags=is_golden_flags,
             teal_ratios=teal_ratios,
-            scale_y=scale_y,
+            scale_y=scale,
             enable_ocr=enable_ocr,
         )
 

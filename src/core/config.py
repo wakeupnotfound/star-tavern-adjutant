@@ -19,6 +19,7 @@ from src.core.models import (
     HeroCatalog,
     RoiProfileBundle,
 )
+from src.core.text_normalizer import fuzzy_match_key, normalize_ocr_zh
 
 
 def resolve_data_dir(custom_dir: Optional[Path] = None) -> Path:
@@ -116,37 +117,35 @@ class GameDataRepository:
         return self.card_catalog.pool_size_by_tier[tier_key]
 
     def find_card_by_name(self, name: str) -> Optional[Card]:
-        normalized = name.strip().lower()
-        if not normalized:
+        norm = normalize_ocr_zh(name)
+        if not norm:
             return None
-        if normalized in self._card_name_index:
-            return self._card_name_index[normalized]
-        best_card: Optional[Card] = None
-        best_len = -1
-        for key, card in self._card_name_index.items():
-            if len(key) < 2:
-                continue
-            if key in normalized or (len(normalized) >= 2 and normalized in key):
-                if len(key) > best_len:
-                    best_len = len(key)
-                    best_card = card
-        return best_card
+        if norm in self._card_name_index:
+            return self._card_name_index[norm]
+        # Avoid letting a partial card alias (e.g. "虚空") shadow an exact upgrade/alliance (e.g. "虚空水晶").
+        for item in (*self.choice_catalog.upgrades, *self.choice_catalog.alliances):
+            for cname in (item.name_zh, *item.aliases):
+                if cname and cname.strip().lower() == norm:
+                    return None
+        return fuzzy_match_key(norm, self._card_name_index, min_ratio=0.74)
 
     @staticmethod
     def _find_choice_in_list(items: List[ChoiceItem], text: str) -> Optional[ChoiceItem]:
-        normalized = text.strip().lower()
+        normalized = normalize_ocr_zh(text)
         if not normalized:
             return None
+        name_index: Dict[str, ChoiceItem] = {}
         for item in items:
-            names = [item.name_zh, *item.aliases]
-            for name in names:
+            for name in (item.name_zh, *item.aliases):
                 key = name.strip().lower()
-                if key and (key == normalized or key in normalized or normalized in key):
-                    return item
+                if key:
+                    name_index[key] = item
+                    if key == normalized or key in normalized or (len(normalized) >= 2 and normalized in key):
+                        return item
         for item in items:
             if any(kw.lower() in normalized for kw in item.keywords if kw):
                 return item
-        return None
+        return fuzzy_match_key(normalized, name_index, min_ratio=0.74)
 
     def find_upgrade_by_name(self, text: str) -> Optional[ChoiceItem]:
         return self._find_choice_in_list(self.choice_catalog.upgrades, text)

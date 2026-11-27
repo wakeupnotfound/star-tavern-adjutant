@@ -421,17 +421,38 @@ def create_replay_viewer_window(input_dir: Path):
             f"图层推荐:{len(state.annotations)} | {vis.latency_ms:.1f}ms"
         )
 
+    def _export_current_diag() -> None:
+        from src.vision.diagnostics import export_diagnostic_bundle
+
+        path = image_paths[idx_holder["index"]]
+        frame = imread_unicode(path, cv2.IMREAD_COLOR)
+        if frame is None:
+            return
+        vis = lineup_tracker.update_and_enrich(pipeline.process_frame(frame))
+        state = _enrich_overlay_state(
+            engine.evaluate(vis.snapshot, top_k=6),
+            vis,
+            choice_advisor,
+            frame.shape[:2],
+            lineup_summary=lineup_tracker.format_summary(),
+        )
+        bundle = export_diagnostic_bundle(frame, vis, state, repo)
+        info_lbl.setText(f"已导出诊断图: {bundle['annotated']}")
+
     prev_btn = QPushButton("上一张")
     next_btn = QPushButton("下一张")
     inter_btn = QPushButton("切换交互/穿透模式")
+    diag_btn = QPushButton("导出诊断图")
     prev_btn.clicked.connect(lambda: _show_frame(idx_holder["index"] - 1))
     next_btn.clicked.connect(lambda: _show_frame(idx_holder["index"] + 1))
     inter_btn.clicked.connect(lambda: overlay.toggle_interactive_mode())
+    diag_btn.clicked.connect(_export_current_diag)
     debug_chk.toggled.connect(lambda _checked: _show_frame(idx_holder["index"]))
 
     controls.addWidget(prev_btn)
     controls.addWidget(next_btn)
     controls.addWidget(inter_btn)
+    controls.addWidget(diag_btn)
     controls.addWidget(debug_chk)
     controls.addWidget(info_lbl, 1)
     layout.addLayout(controls)

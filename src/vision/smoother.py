@@ -51,6 +51,13 @@ class TemporalSmoother:
             top_tier if top_tier_cnt >= self.window_size else self._committed.tavern_tier
         )
 
+        # Round number stabilizes against transient 1-frame HUD OCR glitches.
+        round_counts: Counter[int] = Counter(s.round_num for s in self._history)
+        top_round, top_round_cnt = round_counts.most_common(1)[0]
+        committed_round = (
+            top_round if top_round_cnt >= self.window_size else self._committed.round_num
+        )
+
         # Shop / board commit when consistent across window.
         shop_sigs = Counter(self._cards_signature(s.shop_cards) for s in self._history)
         top_shop_sig, top_shop_cnt = shop_sigs.most_common(1)[0]
@@ -72,6 +79,7 @@ class TemporalSmoother:
             update={
                 "phase": committed_phase,
                 "tavern_tier": committed_tier,
+                "round_num": committed_round,
                 "shop_cards": committed_shop,
                 "self_board": committed_board,
             }

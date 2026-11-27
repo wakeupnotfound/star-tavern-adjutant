@@ -99,7 +99,10 @@ class _VisionWorker(QThread):
         self._state_lock = state_lock
         self._stop_event = threading.Event()
         self._wake_event = threading.Event()
+        self._last_frame: Optional[object] = None
         self._last_result: Optional[VisionFrameResult] = None
+        self._last_enriched_vis: Optional[VisionFrameResult] = None
+        self._last_enriched: Optional[OverlayState] = None
         self._last_shape: Optional[tuple[int, int]] = None
         self._last_api_status = SC2ClientStatus()
 
@@ -156,6 +159,8 @@ class _VisionWorker(QThread):
                 self._last_shape,
                 self._last_api_status,
             )
+            self._last_enriched_vis = vis
+            self._last_enriched = enriched
         self.frameProcessed.emit(geom, enriched, vis)
 
     def run(self) -> None:
@@ -184,6 +189,7 @@ class _VisionWorker(QThread):
 
             raw_vis = self.pipeline.process_frame(frame)
             with self._state_lock:
+                self._last_frame = frame.copy()
                 self._last_result = raw_vis
                 self._last_shape = frame.shape[:2]
                 self._last_api_status = api_status
@@ -193,6 +199,8 @@ class _VisionWorker(QThread):
                     self._last_shape,
                     api_status,
                 )
+                self._last_enriched_vis = vis
+                self._last_enriched = enriched
 
             self.frameProcessed.emit(geom, enriched, vis)
 
@@ -245,6 +253,7 @@ class AssistantRuntime(QObject):
         self.overlay.compLockRequested.connect(self._on_comp_lock_requested)
         self.overlay.poolAdjustRequested.connect(self._on_pool_adjust_requested)
         self.overlay.matchResetRequested.connect(self._on_match_reset_requested)
+        self.overlay.diagnosticExportRequested.connect(lambda: self.export_diagnostic_snapshot())
         self.overlay.scoutTargetChanged.connect(self._on_scout_target_changed)
         self.overlay.opponentEliminated.connect(self._on_opponent_eliminated)
 
@@ -388,6 +397,57 @@ class AssistantRuntime(QObject):
         if self._worker is not None:
             self._worker.wake()
 
+    def export_diagnostic_snapshot(self, output_dir: Optional[Path] = None) -> Optional[Path]:
+        """Export raw capture + ROI-annotated PNG + structured OCR/recommendation JSON."""
+        from src.app import _enrich_overlay_state
+        from src.vision.diagnostics import export_diagnostic_bundle
+
+        frame = None
+        vis = None
+        state = None
+
+        with self._state_lock:
+            if self._worker is not None and self._worker._last_frame is not None:
+                frame = self._worker._last_frame.copy()  # type: ignore[union-attr]
+                vis = self._worker._last_enriched_vis or self._worker._last_result
+                state = self._worker._last_enriched
+
+        if frame is None:
+            geom = self.tracker.get_window_geometry()
+            if geom.is_valid and not geom.is_minimized:
+                live = self.capturer.capture_client_area(geom)
+                if live is not None:
+                    frame = live
+                    raw_vis = self.pipeline.process_frame(live)
+                    with self._state_lock:
+                        vis = self.lineup_tracker.update_and_enrich(raw_vis)
+                        raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
+                        state = _enrich_overlay_state(
+                            raw_state,
+                            vis,
+                            choice_advisor=self.choice_advisor,
+                            frame_shape=live.shape[:2],
+                            lineup_summary=self.lineup_tracker.format_summary(),
+                            opponent_tracker=self.opponent_tracker,
+                            sc2_status=self.sc2_api.poll(),
+                        )
+
+        if frame is None or vis is None or state is None:
+            self.logMessage.emit("尚未捕获到游戏画面：请先切入《星际争霸2》并启动副官后再导出诊断图")
+            return None
+
+        bundle = export_diagnostic_bundle(
+            frame=frame,
+            vision_result=vis,
+            state=state,
+            repo=self.repo,
+            output_dir=output_dir,
+        )
+        self.logMessage.emit(
+            f"诊断图已导出：{bundle['annotated'].name}（目录：{bundle['dir']}）"
+        )
+        return bundle["annotated"]
+
     def _on_worker_frame(
         self,
         geom: WindowGeometry,
@@ -437,7 +497,7 @@ class LauncherWindow(QMainWindow):
         self._tray: Optional[QSystemTrayIcon] = None
 
         self.setWindowTitle("星际酒馆副官 · StarTavern Adjutant")
-        self.setFixedSize(540, 620)
+        self.setFixedSize(540, 660)
         icon_path = _resolve_icon_path()
         if icon_path is not None:
             self.setWindowIcon(QIcon(str(icon_path)))
@@ -657,10 +717,16 @@ class LauncherWindow(QMainWindow):
         self.replay_btn.setCursor(Qt.PointingHandCursor)
         self.replay_btn.clicked.connect(self._on_open_replay)
 
+        self.diag_btn = QPushButton("◎  导出当前识别诊断图（保存原图 + ROI标注 + OCR报告）")
+        self.diag_btn.setObjectName("BentoBtn")
+        self.diag_btn.setCursor(Qt.PointingHandCursor)
+        self.diag_btn.clicked.connect(lambda: self.runtime.export_diagnostic_snapshot())
+
         grid.addWidget(self.toggle_vis_btn, 0, 0)
         grid.addWidget(self.toggle_int_btn, 0, 1)
         grid.addWidget(self.rescan_btn, 1, 0)
         grid.addWidget(self.replay_btn, 1, 1)
+        grid.addWidget(self.diag_btn, 2, 0, 1, 2)
         root.addWidget(actions_card)
 
         # Terminal-style Live Log Card

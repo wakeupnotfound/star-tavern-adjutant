@@ -42,6 +42,7 @@ class OverlayWindow(QWidget):
     compLockRequested = Signal(str)
     poolAdjustRequested = Signal(str, int)
     matchResetRequested = Signal()
+    diagnosticExportRequested = Signal()
     scoutTargetChanged = Signal(object)
     opponentEliminated = Signal(str)
 
@@ -98,6 +99,7 @@ class OverlayWindow(QWidget):
         self.sidebar.compLockToggled.connect(self.compLockRequested)
         self.sidebar.poolAdjusted.connect(self.poolAdjustRequested)
         self.sidebar.matchResetRequested.connect(self.matchResetRequested)
+        self.sidebar.diagnosticExportRequested.connect(self.diagnosticExportRequested)
         self.sidebar.scoutTargetChanged.connect(self.scoutTargetChanged)
         self.sidebar.opponentEliminated.connect(self.opponentEliminated)
         self.sidebar.collapseToggled.connect(lambda _c: self._position_sidebar())
