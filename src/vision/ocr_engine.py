@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 import re
+import threading
 from typing import Any, List, Optional, Tuple
 
 import cv2
@@ -20,6 +21,7 @@ class LocalOcrEngine:
         self._init_attempted = False
         self._available = False
         self._cache: OrderedDict[Tuple[str, int, int, bytes], Any] = OrderedDict()
+        self._cache_lock = threading.RLock()
 
     def _ensure_loaded(self) -> bool:
         if self._init_attempted:
@@ -40,7 +42,8 @@ class LocalOcrEngine:
         return self._ensure_loaded()
 
     def clear_cache(self) -> None:
-        self._cache.clear()
+        with self._cache_lock:
+            self._cache.clear()
 
     @staticmethod
     def _cache_key(mode_tag: str, crop: np.ndarray) -> Tuple[str, int, int, bytes]:
@@ -52,16 +55,18 @@ class LocalOcrEngine:
         return (mode_tag, h, w, quant)
 
     def _cache_get(self, key: Tuple[str, int, int, bytes]) -> Optional[Any]:
-        val = self._cache.get(key)
-        if val is not None:
-            self._cache.move_to_end(key)
-        return val
+        with self._cache_lock:
+            val = self._cache.get(key)
+            if val is not None:
+                self._cache.move_to_end(key)
+            return val
 
     def _cache_put(self, key: Tuple[str, int, int, bytes], val: Any) -> None:
-        self._cache[key] = val
-        self._cache.move_to_end(key)
-        while len(self._cache) > self._MAX_CACHE:
-            self._cache.popitem(last=False)
+        with self._cache_lock:
+            self._cache[key] = val
+            self._cache.move_to_end(key)
+            while len(self._cache) > self._MAX_CACHE:
+                self._cache.popitem(last=False)
 
     @staticmethod
     def _prepare_crop(crop: np.ndarray) -> np.ndarray:

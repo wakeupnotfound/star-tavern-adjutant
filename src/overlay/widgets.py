@@ -306,6 +306,7 @@ class TacticalSidebar(QFrame):
     diagnosticExportRequested = Signal()
     scoutTargetChanged = Signal(object)
     opponentEliminated = Signal(str)
+    preferredRaceChanged = Signal(object)
     collapseToggled = Signal(bool)
     interactiveToggled = Signal(bool)
     dragMoved = Signal(int, int)
@@ -319,8 +320,10 @@ class TacticalSidebar(QFrame):
         self._scouting_opponent_id: Optional[str] = None
         self._alive_opponent_ids: List[str] = []
         self._race_filter: Optional[Race] = None
+        self._preferred_race: Optional[Race] = None
         self._last_all_comps: List[CompRecommendation] = []
         self._filter_buttons: Dict[Optional[Race], QPushButton] = {}
+        self._preferred_race_buttons: Dict[Optional[Race], QPushButton] = {}
         self._pool_buttons: List[QPushButton] = []
         self._drag_origin = None
 
@@ -495,7 +498,46 @@ class TacticalSidebar(QFrame):
         self.lineup_detail.setFont(ui_font(11))
         self.lineup_detail.setStyleSheet("color: #FEF3C7;")
         ln_lay.addWidget(self.lineup_detail)
+
+        race_override_row = QHBoxLayout()
+        race_override_row.setSpacing(4)
+        race_override_lbl = QLabel("主玩：")
+        race_override_lbl.setObjectName("MutedLabel")
+        race_override_row.addWidget(race_override_lbl)
+        self._preferred_race_buttons.clear()
+        for race_opt, label in [
+            (None, "自动"),
+            (Race.TERRAN, "人族"),
+            (Race.PROTOSS, "神族"),
+            (Race.ZERG, "虫族"),
+        ]:
+            btn = QPushButton(label)
+            btn.setFixedHeight(20)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.clicked.connect(lambda _=False, r=race_opt: self.set_preferred_race(r))
+            self._preferred_race_buttons[race_opt] = btn
+            race_override_row.addWidget(btn, 1)
+        ln_lay.addLayout(race_override_row)
+        self._update_preferred_race_styles()
         self.scroll_layout.addWidget(self.lineup_box)
+
+        # Prominent "Recommended Buys This Round" SpotlightCard
+        self.buy_recommend_box = SpotlightCard(
+            accent_color=ACCENT_EMERALD, highlighted=True, radius=10
+        )
+        buy_lay = QVBoxLayout(self.buy_recommend_box)
+        buy_lay.setContentsMargins(10, 8, 10, 8)
+        buy_lay.setSpacing(4)
+        buy_title = QLabel("本轮推荐买牌")
+        buy_title.setFont(ui_font(11, bold=True))
+        buy_title.setStyleSheet("color: #34D399;")
+        self.buy_recommend_detail = QLabel("识别阵容后显示当前回合推荐买牌卡名")
+        self.buy_recommend_detail.setWordWrap(True)
+        self.buy_recommend_detail.setFont(ui_font(11, bold=True))
+        self.buy_recommend_detail.setStyleSheet("color: #ECFDF5;")
+        buy_lay.addWidget(buy_title)
+        buy_lay.addWidget(self.buy_recommend_detail)
+        self.scroll_layout.addWidget(self.buy_recommend_box)
 
         # Active detection SpotlightCard
         self.detection_box = SpotlightCard(accent_color=ACCENT_SKY, radius=10)
@@ -597,7 +639,7 @@ class TacticalSidebar(QFrame):
         self.pool_container.setSpacing(5)
         self.scroll_layout.addLayout(self.pool_container)
 
-        self.pool_note = QLabel("已观测上限估计（未计未遭遇对手手牌）")
+        self.pool_note = QLabel("已按全牌库规模修正单次Roll概率（仅计已观测手牌/场面）")
         self.pool_note.setObjectName("MutedLabel")
         self.pool_note.setWordWrap(True)
         self.scroll_layout.addWidget(self.pool_note)
@@ -623,14 +665,14 @@ class TacticalSidebar(QFrame):
         lbl_i = QLabel("穿透")
         lbl_i.setObjectName("MutedLabel")
         footer_row.addWidget(lbl_i)
-        footer_row.addWidget(KbdPill("R"))
+        footer_row.addWidget(KbdPill("Ctrl+Alt+K"))
         lbl_r = QLabel("校准")
         lbl_r.setObjectName("MutedLabel")
         footer_row.addWidget(lbl_r)
         footer_row.addStretch(1)
         body_layout.addLayout(footer_row)
 
-        self.hotkey_footer = QLabel("Ctrl+Shift+H 显隐 · I 穿透 · R 校准")
+        self.hotkey_footer = QLabel("Ctrl+Shift+H 显隐 · Ctrl+Shift+I 穿透 · Ctrl+Alt+K 校准")
         self.hotkey_footer.setVisible(False)
         root.addWidget(self.body_widget, 1)
 
@@ -651,40 +693,53 @@ class TacticalSidebar(QFrame):
             self.setMaximumHeight(16777215)
         self.collapseToggled.emit(collapsed)
 
+    @staticmethod
+    def _apply_pill_style(btn: QPushButton, active: bool, active_accent: str = "#FAFAFA") -> None:
+        if active:
+            btn.setStyleSheet(
+                f"""
+                QPushButton {{
+                    background-color: #27272A;
+                    color: {active_accent};
+                    border: 1px solid rgba(255, 255, 255, 48);
+                    border-radius: 6px;
+                    font-weight: bold;
+                    font-size: 11px;
+                    padding: 1px 4px;
+                }}
+                """
+            )
+        else:
+            btn.setStyleSheet(
+                """
+                QPushButton {
+                    background-color: transparent;
+                    color: #A1A1AA;
+                    border: 1px solid transparent;
+                    border-radius: 6px;
+                    font-size: 11px;
+                    padding: 1px 4px;
+                }
+                QPushButton:hover {
+                    color: #E4E4E7;
+                    background-color: rgba(255, 255, 255, 10);
+                }
+                """
+            )
+
     def _update_filter_styles(self) -> None:
         for race_opt, btn in self._filter_buttons.items():
-            active = race_opt == self._race_filter
-            if active:
-                btn.setStyleSheet(
-                    """
-                    QPushButton {
-                        background-color: #27272A;
-                        color: #FAFAFA;
-                        border: 1px solid rgba(255, 255, 255, 42);
-                        border-radius: 6px;
-                        font-weight: bold;
-                        font-size: 11px;
-                        padding: 1px 4px;
-                    }
-                    """
-                )
-            else:
-                btn.setStyleSheet(
-                    """
-                    QPushButton {
-                        background-color: transparent;
-                        color: #A1A1AA;
-                        border: 1px solid transparent;
-                        border-radius: 6px;
-                        font-size: 11px;
-                        padding: 1px 4px;
-                    }
-                    QPushButton:hover {
-                        color: #E4E4E7;
-                        background-color: rgba(255, 255, 255, 10);
-                    }
-                    """
-                )
+            self._apply_pill_style(btn, race_opt == self._race_filter)
+
+    def _update_preferred_race_styles(self) -> None:
+        for race_opt, btn in self._preferred_race_buttons.items():
+            accent = _RACE_COLORS.get(race_opt, "#FBBF24") if race_opt is not None else "#FBBF24"
+            self._apply_pill_style(btn, race_opt == self._preferred_race, active_accent=accent)
+
+    def set_preferred_race(self, race: Optional[Race]) -> None:
+        self._preferred_race = race
+        self._update_preferred_race_styles()
+        self.preferredRaceChanged.emit(race)
 
     def set_race_filter(self, race: Optional[Race]) -> None:
         self._race_filter = race
@@ -782,6 +837,13 @@ class TacticalSidebar(QFrame):
         self.lineup_detail.setText(
             state.current_lineup_summary or "空场开局 · 买牌部署后自动记忆当前阵容"
         )
+        if state.preferred_race != self._preferred_race:
+            self._preferred_race = state.preferred_race
+            self._update_preferred_race_styles()
+        if state.recommended_buy_items:
+            self.buy_recommend_detail.setText("\n".join(state.recommended_buy_items))
+        else:
+            self.buy_recommend_detail.setText("识别/选择主阵容后显示当前可买核心卡名")
 
         det_lines: List[str] = []
         if state.active_panel_title:

@@ -9,11 +9,11 @@ from typing import Callable, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
-# Avoid StarCraft Tavern's in-game F5/F7/F8 and SC2's F10/F11/F12 hotkeys.
+# Avoid StarCraft Tavern's in-game F5/F7/F8, SC2's F10/F11/F12, and common Ctrl+Shift+R shortcuts.
 DEFAULT_HOTKEYS: Dict[str, str] = {
     "toggle_visible": "Ctrl+Shift+H",
     "toggle_interactive": "Ctrl+Shift+I",
-    "force_recalibrate": "Ctrl+Shift+R",
+    "force_recalibrate": "Ctrl+Alt+K",
 }
 
 

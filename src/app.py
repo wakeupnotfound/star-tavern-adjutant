@@ -14,7 +14,7 @@ from src.capture.frame_diff import FrameChangeDetector
 from src.capture.replay_capturer import ReplayImageCapturer
 from src.capture.win_capturer import WindowsScreenCapturer
 from src.core.config import GameDataRepository
-from src.core.models import GamePhase, HighlightLevel, OverlayState
+from src.core.models import GamePhase, HighlightLevel, OverlayState, Race
 from src.core.platform import (
     WindowGeometry,
     configure_utf8_stdio,
@@ -41,6 +41,7 @@ def _enrich_overlay_state(
     lineup_summary: str = "",
     opponent_tracker: Optional[OpponentIntelTracker] = None,
     sc2_status: Optional[SC2ClientStatus] = None,
+    preferred_race: Optional[Race] = None,
 ) -> OverlayState:
     highlight_rects = VisionPipeline.build_highlight_rects(vision_result)
     badges_summary: List[str] = []
@@ -71,6 +72,7 @@ def _enrich_overlay_state(
             "highlight_rects": highlight_rects,
             "detected_badges_summary": badges_summary,
             "current_lineup_summary": lineup_summary or state.current_lineup_summary,
+            "preferred_race": preferred_race,
             "upgrade_cost": vision_result.hud.upgrade_cost,
             "sc2_api_connected": bool(sc2_status.reachable) if sc2_status else (
                 opponent_tracker.api_connected if opponent_tracker else state.sc2_api_connected
@@ -105,12 +107,14 @@ def _enrich_overlay_state(
             enriched,
             frame_shape=frame_shape,
         )
+        buy_recs = choice_advisor.build_buy_recommendations(vision_result, enriched)
         enriched = enriched.model_copy(
             update={
                 "should_upgrade_now": should_upg,
                 "upgrade_advice": upg_msg,
                 "upgrade_cost": choice_advisor.resolve_upgrade_cost(vision_result),
                 "annotations": annotations,
+                "recommended_buy_items": buy_recs,
             }
         )
     return enriched

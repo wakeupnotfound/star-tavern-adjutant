@@ -252,6 +252,21 @@ class VisionPipeline:
                             )
                         )
             else:
+                if len(panels) == 1 and panels[0].kind == PanelKind.BOARD_DETAIL and not panels[0].is_golden:
+                    pr = panels[0].rect
+                    pcx = pr.x + pr.width / 2.0
+                    pcy = pr.y + pr.height / 2.0
+                    min_shop = min(
+                        (((b.center_x - pcx) ** 2 + (b.center_y - pcy) ** 2) ** 0.5 for b in shop_badges),
+                        default=1e9,
+                    )
+                    min_board = min(
+                        (((b.center_x - pcx) ** 2 + (b.center_y - pcy) ** 2) ** 0.5 for b in board_badges),
+                        default=1e9,
+                    )
+                    if shop_badges and min_shop + 40.0 < min_board and pr.y < int(round(0.55 * frame.shape[0])):
+                        panels[0] = panels[0].model_copy(update={"kind": PanelKind.SHOP_DETAIL})
+
                 for panel in panels:
                     if not panel.card_id:
                         continue

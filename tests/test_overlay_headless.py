@@ -37,6 +37,8 @@ def test_default_hotkeys_avoid_sc_tavern_conflicts() -> None:
     assert "F7" not in all_keys
     assert "F8" not in all_keys
     assert "F10" not in all_keys
+    assert "Ctrl+Shift+R" not in all_keys
+    assert DEFAULT_HOTKEYS["force_recalibrate"] == "Ctrl+Alt+K"
     assert len(all_keys) == 3
 
 

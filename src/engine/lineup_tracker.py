@@ -40,21 +40,28 @@ class MatchLineupTracker:
         self.repo = repo
         self.hero_id: Optional[str] = None
         self.hero_name: Optional[str] = None
+        self.preferred_race: Optional[Race] = None
         self.confirmed_cards: Dict[str, DetectedCard] = {}
         self.board_race_counts: Dict[Race, int] = {}
         self.board_badge_total: int = 0
         self.golden_badge_total: int = 0
         self.max_round_seen: int = 0
+        self._absent_race_streak: Dict[Race, int] = {}
         self._last_phase: GamePhase = GamePhase.UNKNOWN
+
+    def set_preferred_race(self, race: Optional[Race]) -> None:
+        self.preferred_race = race
 
     def reset(self) -> None:
         self.hero_id = None
         self.hero_name = None
+        self.preferred_race = None
         self.confirmed_cards.clear()
         self.board_race_counts.clear()
         self.board_badge_total = 0
         self.golden_badge_total = 0
         self.max_round_seen = 0
+        self._absent_race_streak.clear()
         self._last_phase = GamePhase.UNKNOWN
 
     def _record_confirmed_card(self, card_id: str, is_golden: bool = False, confidence: float = 0.9) -> None:
@@ -158,13 +165,39 @@ class MatchLineupTracker:
                 self.board_race_counts = updated_races
                 self.board_badge_total = len(result.board_badges)
                 self.golden_badge_total = sum(1 for b in result.board_badges if b.is_golden)
+
+                # Prune confirmed cards whose race is consistently absent from live unobstructed board badges.
+                if result.board_badges:
+                    present_races = {
+                        c_card.race
+                        for cid in self.confirmed_cards
+                        if (c_card := self.repo.cards_by_id.get(cid)) is not None
+                    }
+                    for r in present_races:
+                        if r == Race.NEUTRAL:
+                            continue
+                        if updated_races.get(r, 0) == 0:
+                            self._absent_race_streak[r] = self._absent_race_streak.get(r, 0) + 1
+                            if self._absent_race_streak[r] >= 3:
+                                to_drop = [
+                                    cid
+                                    for cid in self.confirmed_cards
+                                    if (cd := self.repo.cards_by_id.get(cid)) is not None
+                                    and cd.race == r
+                                ]
+                                for cid in to_drop:
+                                    del self.confirmed_cards[cid]
+                                self._absent_race_streak[r] = 0
+                        else:
+                            self._absent_race_streak[r] = 0
         else:
             # Under an occluding choice modal, keep remembered unoccluded counts and merge any visible side badges.
             for r, cnt in snap.board_race_counts.items():
                 if cnt > self.board_race_counts.get(r, 0):
                     self.board_race_counts[r] = cnt
 
-        # Merge confirmed cards' races as floor in case board badges are temporarily hidden.
+        # Merge confirmed cards' races as floor ONLY when modal-occluded or no live board badges detected,
+        # so sold stale cards cannot inflate an absent race above the player's live board race.
         confirmed_race_floor: Dict[Race, int] = {}
         for c in self.confirmed_cards.values():
             card = self.repo.cards_by_id.get(c.card_id)
@@ -176,8 +209,10 @@ class MatchLineupTracker:
         merged_races = dict(self.board_race_counts)
         for r, cnt in snap.board_race_counts.items():
             merged_races[r] = max(merged_races.get(r, 0), cnt)
+        allow_floor = is_occluded or not result.board_badges
         for r, cnt in confirmed_race_floor.items():
-            merged_races[r] = max(merged_races.get(r, 0), cnt)
+            if allow_floor or merged_races.get(r, 0) > 0:
+                merged_races[r] = max(merged_races.get(r, 0), cnt)
 
         # Merge self_board cleanly without losing current frame's items.
         merged_board: List[DetectedCard] = list(snap.self_board)
@@ -250,6 +285,9 @@ class MatchLineupTracker:
                 parts.append(f"已记卡牌：{'、'.join(names)}{suffix}")
         elif race_items:
             parts.append("悬停己方棋子可记住具体卡名")
+
+        if self.preferred_race is not None:
+            parts.append(f"锁定种族：{_RACE_ZH.get(self.preferred_race, self.preferred_race.value)}")
 
         if not parts:
             return "空场开局 · 买牌部署后自动记忆当前阵容"

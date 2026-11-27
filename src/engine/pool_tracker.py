@@ -71,11 +71,28 @@ class CardPoolTracker:
         used = self.get_observed_used(card_id)
         return max(0, total - used)
 
+    # Approximate total distinct cards per tier in StarCraft Tavern (including uncataloged cards)
+    # so single-roll probability isn't inflated by tracking only the subset in our catalog.
+    _ESTIMATED_CARD_TYPES_BY_TIER: Dict[int, int] = {
+        1: 18,
+        2: 20,
+        3: 20,
+        4: 18,
+        5: 16,
+        6: 14,
+    }
+
     def get_tier_pool_remaining(self, max_tavern_tier: int) -> int:
         remaining_sum = 0
         for tier in range(1, max(1, min(6, max_tavern_tier)) + 1):
-            for card in self.repo.cards_by_tier.get(tier, []):
+            cards = self.repo.cards_by_tier.get(tier, [])
+            for card in cards:
                 remaining_sum += self.get_remaining_estimate(card.id)
+            est_types = self._ESTIMATED_CARD_TYPES_BY_TIER.get(tier, len(cards))
+            uncataloged = max(0, est_types - len(cards))
+            if uncataloged > 0:
+                tier_pool = int(self.repo.card_catalog.pool_size_by_tier.get(str(tier), 9))
+                remaining_sum += uncataloged * max(1, int(round(tier_pool * 0.85)))
         return remaining_sum
 
     def get_card_status(

@@ -34,13 +34,19 @@ class GameAdvisorEngine:
         self.locked_comp_id = None
         self.pool_tracker.reset_match()
 
-    def evaluate(self, snapshot: BoardSnapshot, top_k: int = 3) -> OverlayState:
+    def evaluate(
+        self,
+        snapshot: BoardSnapshot,
+        top_k: int = 3,
+        preferred_race: Optional[Race] = None,
+    ) -> OverlayState:
         self.pool_tracker.update_from_snapshot(snapshot)
         total_comps = max(top_k, len(self.repo.comp_catalog.comps))
         all_comps = self.comp_advisor.recommend(
             snapshot,
             locked_comp_id=self.locked_comp_id,
             top_k=total_comps,
+            preferred_race=preferred_race,
         )
         top_comps = all_comps[: max(1, top_k)]
         shop_highlights = self.pick_scorer.score_shop(
@@ -65,7 +71,9 @@ class GameAdvisorEngine:
             if count >= 2:
                 watchlist_ids.append(cid)
 
-        slot_count = max(3, len(snapshot.shop_cards)) if snapshot.shop_cards else 5
+        tier_default_slots = {1: 3, 2: 4, 3: 4, 4: 5, 5: 5, 6: 6}.get(snapshot.tavern_tier, 5)
+        slot_count = max(tier_default_slots, len(snapshot.shop_cards))
+        slot_count = max(3, min(6, slot_count))
         pool_watchlist = self.pool_tracker.get_watchlist_statuses(
             watchlist_ids,
             current_tavern_tier=snapshot.tavern_tier,

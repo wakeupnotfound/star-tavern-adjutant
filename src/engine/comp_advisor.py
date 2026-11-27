@@ -20,6 +20,7 @@ class CompAdvisor:
         snapshot: BoardSnapshot,
         locked_comp_id: Optional[str] = None,
         top_k: int = 3,
+        preferred_race: Optional[Race] = None,
     ) -> List[CompRecommendation]:
         owned_units: Counter[str] = Counter()
         race_counts: Counter[Race] = Counter()
@@ -39,7 +40,13 @@ class CompAdvisor:
 
         scored: List[CompRecommendation] = []
         for comp in self.repo.comp_catalog.comps:
-            rec = self._score_comp(comp, owned_units, race_counts, hero_affinities=hero.comp_affinities if hero else {})
+            rec = self._score_comp(
+                comp,
+                owned_units,
+                race_counts,
+                hero_affinities=hero.comp_affinities if hero else {},
+                preferred_race=preferred_race,
+            )
             if locked_comp_id and comp.id == locked_comp_id:
                 rec = rec.model_copy(update={"is_locked": True})
             scored.append(rec)
@@ -59,6 +66,7 @@ class CompAdvisor:
         owned_units: Counter[str],
         race_counts: Counter[Race],
         hero_affinities: Dict[str, float],
+        preferred_race: Optional[Race] = None,
     ) -> CompRecommendation:
         total_core_weight = sum(core.priority * core.min_count for core in comp.core_cards)
         matched_core_weight = 0.0
@@ -85,9 +93,18 @@ class CompAdvisor:
         support_score = min(20.0, transition_hits * 7.0 + flex_hits * 5.0)
 
         race_units = race_counts.get(comp.race, 0)
-        race_score = min(15.0, race_units * 3.5)
+        race_score = min(28.0, race_units * 7.0)
 
         raw_score = core_score + support_score + race_score
+
+        non_neutral = {r: c for r, c in race_counts.items() if r != Race.NEUTRAL and c > 0}
+        if non_neutral:
+            dom_race, dom_units = max(non_neutral.items(), key=lambda kv: kv[1])
+            if dom_units >= 3 and comp.race != Race.NEUTRAL:
+                if comp.race == dom_race:
+                    raw_score += 12.0
+                elif race_units == 0:
+                    raw_score *= 0.35
 
         affinity = hero_affinities.get(comp.id, 1.0)
         if raw_score < 5.0 and affinity > 1.0:
@@ -95,6 +112,14 @@ class CompAdvisor:
             raw_score = 18.0 * affinity
         else:
             raw_score *= affinity
+
+        if preferred_race is not None:
+            if comp.race == preferred_race:
+                raw_score = max(raw_score, 22.0) * 1.45
+            elif comp.race == Race.NEUTRAL:
+                raw_score *= 0.6
+            else:
+                raw_score *= 0.28
 
         final_score = round(max(0.0, min(100.0, raw_score)), 1)
 

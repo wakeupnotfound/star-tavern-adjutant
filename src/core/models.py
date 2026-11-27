@@ -280,6 +280,8 @@ class OverlayState(BaseModel):
     upgrade_cost: Optional[int] = None
     should_upgrade_now: bool = False
     upgrade_advice: str = ""
+    recommended_buy_items: List[str] = Field(default_factory=list)
+    preferred_race: Optional[Race] = None
     sc2_api_connected: bool = False
     alive_players_count: int = 0
     scouting_opponent_id: Optional[str] = None

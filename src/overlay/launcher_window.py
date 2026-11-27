@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 from src.capture.frame_diff import FrameChangeDetector
 from src.capture.win_capturer import WindowsScreenCapturer
 from src.core.config import GameDataRepository
-from src.core.models import GamePhase, OverlayState
+from src.core.models import GamePhase, OverlayState, Race
 from src.core.platform import ScreenCapturerBase, WindowGeometry, WindowTrackerBase
 from src.detector.sc2_client_api import SC2ClientStatus, SC2LocalApiClient
 from src.detector.win_tracker import MockWindowTracker, Win32WindowTracker
@@ -99,6 +99,7 @@ class _VisionWorker(QThread):
         self._state_lock = state_lock
         self._stop_event = threading.Event()
         self._wake_event = threading.Event()
+        self._rescan_event = threading.Event()
         self._last_frame: Optional[object] = None
         self._last_result: Optional[VisionFrameResult] = None
         self._last_enriched_vis: Optional[VisionFrameResult] = None
@@ -107,6 +108,10 @@ class _VisionWorker(QThread):
         self._last_api_status = SC2ClientStatus()
 
     def wake(self) -> None:
+        self._wake_event.set()
+
+    def request_rescan(self) -> None:
+        self._rescan_event.set()
         self._wake_event.set()
 
     def stop_worker(self) -> None:
@@ -136,7 +141,11 @@ class _VisionWorker(QThread):
                 update={"snapshot": vis.snapshot.model_copy(update={"opponents": opp_snaps})}
             )
 
-        raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
+        raw_state = self.engine.evaluate(
+            vis.snapshot,
+            top_k=6,
+            preferred_race=self.lineup_tracker.preferred_race,
+        )
         enriched = _enrich_overlay_state(
             raw_state,
             vis,
@@ -145,6 +154,7 @@ class _VisionWorker(QThread):
             lineup_summary=self.lineup_tracker.format_summary(),
             opponent_tracker=self.opponent_tracker,
             sc2_status=api_status,
+            preferred_race=self.lineup_tracker.preferred_race,
         )
         return vis, enriched
 
@@ -165,52 +175,63 @@ class _VisionWorker(QThread):
 
     def run(self) -> None:
         while not self._stop_event.is_set():
-            api_status = self.sc2_api.poll()
-            if self.sc2_api.detect_new_match_transition(api_status):
+            try:
+                if self._rescan_event.is_set():
+                    self._rescan_event.clear()
+                    with self._state_lock:
+                        self.pipeline.smoother.reset()
+                    self.pipeline.ocr.clear_cache()
+
+                api_status = self.sc2_api.poll()
+                if self.sc2_api.detect_new_match_transition(api_status):
+                    with self._state_lock:
+                        self.lineup_tracker.reset()
+                        self.opponent_tracker.reset()
+                        self.engine.reset_match()
+                    self.pipeline.ocr.clear_cache()
+
+                geom = self.tracker.get_window_geometry()
+                if not geom.is_valid or geom.is_minimized:
+                    self.frameProcessed.emit(geom, None, None)
+                    self._wake_event.wait(0.75)
+                    self._wake_event.clear()
+                    continue
+
+                frame = self.capturer.capture_client_area(geom)
+                if frame is None:
+                    self.frameProcessed.emit(geom, None, None)
+                    self._wake_event.wait(0.25)
+                    self._wake_event.clear()
+                    continue
+
+                raw_vis = self.pipeline.process_frame(frame)
                 with self._state_lock:
-                    self.lineup_tracker.reset()
-                    self.opponent_tracker.reset()
-                    self.engine.reset_match()
-                self.pipeline.ocr.clear_cache()
+                    self._last_frame = frame.copy()
+                    self._last_result = raw_vis
+                    self._last_shape = frame.shape[:2]
+                    self._last_api_status = api_status
+                    self.opponent_tracker.sync_from_sc2_api(api_status)
+                    vis, enriched = self._assemble_locked(
+                        raw_vis,
+                        self._last_shape,
+                        api_status,
+                    )
+                    self._last_enriched_vis = vis
+                    self._last_enriched = enriched
 
-            geom = self.tracker.get_window_geometry()
-            if not geom.is_valid or geom.is_minimized:
-                self.frameProcessed.emit(geom, None, None)
-                self._wake_event.wait(0.75)
-                self._wake_event.clear()
-                continue
+                self.frameProcessed.emit(geom, enriched, vis)
 
-            frame = self.capturer.capture_client_area(geom)
-            if frame is None:
-                self.frameProcessed.emit(geom, None, None)
-                self._wake_event.wait(0.25)
-                self._wake_event.clear()
-                continue
-
-            raw_vis = self.pipeline.process_frame(frame)
-            with self._state_lock:
-                self._last_frame = frame.copy()
-                self._last_result = raw_vis
-                self._last_shape = frame.shape[:2]
-                self._last_api_status = api_status
-                self.opponent_tracker.sync_from_sc2_api(api_status)
-                vis, enriched = self._assemble_locked(
-                    raw_vis,
-                    self._last_shape,
-                    api_status,
+                interval = (
+                    0.18
+                    if vis.phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}
+                    else 0.45
                 )
-                self._last_enriched_vis = vis
-                self._last_enriched = enriched
-
-            self.frameProcessed.emit(geom, enriched, vis)
-
-            interval = (
-                0.18
-                if vis.phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}
-                else 0.45
-            )
-            self._wake_event.wait(interval)
-            self._wake_event.clear()
+                self._wake_event.wait(interval)
+                self._wake_event.clear()
+            except Exception:
+                # Never let a transient frame/OCR error silently terminate the worker thread.
+                self._wake_event.wait(0.30)
+                self._wake_event.clear()
 
 
 class AssistantRuntime(QObject):
@@ -256,6 +277,7 @@ class AssistantRuntime(QObject):
         self.overlay.diagnosticExportRequested.connect(lambda: self.export_diagnostic_snapshot())
         self.overlay.scoutTargetChanged.connect(self._on_scout_target_changed)
         self.overlay.opponentEliminated.connect(self._on_opponent_eliminated)
+        self.overlay.preferredRaceChanged.connect(self._on_preferred_race_changed)
 
         # Marshal pynput background hotkey callbacks safely onto the Qt GUI thread.
         self._hkToggleVisible.connect(self.toggle_overlay_visible, Qt.QueuedConnection)
@@ -316,6 +338,15 @@ class AssistantRuntime(QObject):
         with self._state_lock:
             self.opponent_tracker.mark_eliminated(opponent_id)
         self.logMessage.emit(f"标记对手 {opponent_id} 淘汰 · 其占用的卡牌已返还牌库")
+        if self._worker is not None:
+            self._worker.reevaluate_last()
+
+    def _on_preferred_race_changed(self, race_obj: object) -> None:
+        race = race_obj if isinstance(race_obj, Race) else None
+        with self._state_lock:
+            self.lineup_tracker.set_preferred_race(race)
+        label = {"Protoss": "神族", "Terran": "人族", "Zerg": "虫族"}.get(race.value, race.value) if race else "自动识别"
+        self.logMessage.emit(f"切换阵容主种族偏好 -> {label}")
         if self._worker is not None:
             self._worker.reevaluate_last()
 
@@ -390,12 +421,13 @@ class AssistantRuntime(QObject):
 
     def force_rescan(self) -> None:
         self.diff.reset()
-        self.pipeline.smoother.reset()
         self.pipeline.ocr.clear_cache()
+        self.overlay.ensure_visible()
         self.overlay.reset_sidebar_position()
         self.logMessage.emit("已触发强制重识别与侧栏复位校准")
         if self._worker is not None:
-            self._worker.wake()
+            self._worker.request_rescan()
+            self._worker.reevaluate_last()
 
     def export_diagnostic_snapshot(self, output_dir: Optional[Path] = None) -> Optional[Path]:
         """Export raw capture + ROI-annotated PNG + structured OCR/recommendation JSON."""
@@ -421,7 +453,11 @@ class AssistantRuntime(QObject):
                     raw_vis = self.pipeline.process_frame(live)
                     with self._state_lock:
                         vis = self.lineup_tracker.update_and_enrich(raw_vis)
-                        raw_state = self.engine.evaluate(vis.snapshot, top_k=6)
+                        raw_state = self.engine.evaluate(
+                            vis.snapshot,
+                            top_k=6,
+                            preferred_race=self.lineup_tracker.preferred_race,
+                        )
                         state = _enrich_overlay_state(
                             raw_state,
                             vis,
@@ -430,6 +466,7 @@ class AssistantRuntime(QObject):
                             lineup_summary=self.lineup_tracker.format_summary(),
                             opponent_tracker=self.opponent_tracker,
                             sc2_status=self.sc2_api.poll(),
+                            preferred_race=self.lineup_tracker.preferred_race,
                         )
 
         if frame is None or vis is None or state is None:
@@ -773,7 +810,7 @@ class LauncherWindow(QMainWindow):
         lbl_i = QLabel("交互")
         lbl_i.setObjectName("MutedText")
         footer.addWidget(lbl_i)
-        footer.addWidget(KbdPill("R"))
+        footer.addWidget(KbdPill("Ctrl+Alt+K"))
         lbl_r = QLabel("校准")
         lbl_r.setObjectName("MutedText")
         footer.addWidget(lbl_r)

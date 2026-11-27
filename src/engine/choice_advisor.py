@@ -152,6 +152,8 @@ class ChoiceAdvisor:
     ) -> Optional[Race]:
         if state.locked_comp_id and target_comp is not None:
             return target_comp.race
+        if state.preferred_race is not None:
+            return state.preferred_race
         board_counts = {
             r: cnt
             for r, cnt in vision_result.snapshot.board_race_counts.items()
@@ -760,6 +762,17 @@ class ChoiceAdvisor:
             )
         ]
 
+    @staticmethod
+    def _tight_badge_rect(badge: DetectedBadge) -> PixelRect:
+        br = badge.badge_rect
+        pad_x, pad_y = 18, 14
+        return PixelRect(
+            x=max(0, br.x - pad_x),
+            y=max(0, br.y - pad_y),
+            width=br.width + pad_x * 2,
+            height=br.height + pad_y * 2,
+        )
+
     def _annotate_shop_badges_or_refresh(
         self,
         vision_result: VisionFrameResult,
@@ -789,10 +802,10 @@ class ChoiceAdvisor:
                 annotations.append(
                     OverlayAnnotation(
                         kind=AnnotationKind.SHOP_BADGE,
-                        rect=b.card_rect,
+                        rect=self._tight_badge_rect(b),
                         level=HighlightLevel.BLUE,
-                        title_badge=f"推荐起手 · {race_zh}T{b.tier}",
-                        subtitle="悬停可查看卡名 · 优先找能量塔/稳血卡",
+                        title_badge=f"起手看这张 · {race_zh}T{b.tier}",
+                        subtitle="右侧看推荐卡名 · 悬停核对",
                         score=60.0,
                     )
                 )
@@ -814,15 +827,15 @@ class ChoiceAdvisor:
                 is_high = b.tier >= tier_cutoff
                 level = HighlightLevel.GREEN if is_high else HighlightLevel.BLUE
                 title = (
-                    f"★ 推荐查看 · T{b.tier}{race_zh}"
+                    f"★ 建议查看 · T{b.tier}{race_zh}"
                     if is_high
                     else f"同族过渡 · T{b.tier}{race_zh}"
                 )
-                subtitle = f"契合当前{race_zh}阵容，悬停核对卡名"
+                subtitle = "右侧「本轮推荐买牌」看卡名"
                 annotations.append(
                     OverlayAnnotation(
                         kind=AnnotationKind.SHOP_BADGE,
-                        rect=b.card_rect,
+                        rect=self._tight_badge_rect(b),
                         level=level,
                         title_badge=title,
                         subtitle=subtitle,
@@ -857,3 +870,100 @@ class ChoiceAdvisor:
                 )
 
         return annotations
+
+    def build_buy_recommendations(
+        self,
+        vision_result: VisionFrameResult,
+        state: OverlayState,
+        limit: int = 4,
+    ) -> List[str]:
+        """Return explicit Chinese card names recommended to buy/pick right now for the sidebar."""
+        items: List[str] = []
+        seen_keys: set[str] = set()
+        target_comp = self._resolve_target_comp(state)
+        dom_race = self._resolve_dominant_race(vision_result, target_comp, state)
+
+        def _append(line: str, key: str) -> None:
+            if key not in seen_keys and len(items) < limit:
+                seen_keys.add(key)
+                items.append(line)
+
+        panels = vision_result.panels
+        if panels and panels[0].kind in {
+            PanelKind.TRIPLE_MODAL,
+            PanelKind.MUTATION_MODAL,
+            PanelKind.UPGRADE_MODAL,
+        }:
+            anns = self.build_annotations(vision_result, state)
+            ranked = sorted(
+                zip(panels, anns),
+                key=lambda pair: (pair[1].rank or 99, -pair[1].score),
+            )
+            for panel, ann in ranked[:2]:
+                name = panel.card_name or panel.raw_title or "待识别选项"
+                tag = "★ 必拿" if ann.rank == 1 else "次选"
+                _append(f"{tag}：{name}（{ann.subtitle or ann.title_badge}）", f"modal:{name}")
+            return items
+
+        # Inspecting a shop card tooltip right now
+        for panel in panels:
+            if panel.kind == PanelKind.SHOP_DETAIL and panel.card_id:
+                card = self.repo.cards_by_id.get(panel.card_id)
+                if card is None:
+                    continue
+                is_hl = any(
+                    hl.card_id == card.id and hl.level != HighlightLevel.NONE
+                    for hl in state.shop_highlights
+                )
+                if is_hl:
+                    _append(f"★ 悬停必买：{card.name_zh}（T{card.tier}核心组件）", card.id)
+                elif dom_race is not None and card.race == dom_race:
+                    _append(f"★ 悬停可买：{card.name_zh}（T{card.tier}{_RACE_ZH[dom_race]}过渡）", card.id)
+                else:
+                    _append(f"悬停可跳：{card.name_zh}（偏离当前体系）", card.id)
+
+        # Concrete card names from target comp achievable at current (or +1) tavern tier
+        cur_tier = max(1, vision_result.hud.tavern_tier or state.tavern_tier or 1)
+        owned_ids = {c.card_id for c in (*vision_result.snapshot.self_board, *vision_result.snapshot.self_hand)}
+        pool_map = {p.card_id: p for p in state.pool_watchlist}
+
+        if target_comp is not None:
+            sorted_cores = sorted(
+                target_comp.core_cards,
+                key=lambda c: (
+                    c.card_id in owned_ids,
+                    (self.repo.cards_by_id[c.card_id].tier if c.card_id in self.repo.cards_by_id else 9) > cur_tier,
+                    -c.priority,
+                ),
+            )
+            for core in sorted_cores:
+                card = self.repo.cards_by_id.get(core.card_id)
+                if card is None:
+                    continue
+                if card.tier <= cur_tier:
+                    pool_info = pool_map.get(card.id)
+                    pool_txt = f" · 余{pool_info.remaining_estimate}" if pool_info else ""
+                    owned_tag = "补对/追金" if card.id in owned_ids else f"{target_comp.name}核心"
+                    _append(f"★ 买「{card.name_zh}」（T{card.tier} · {owned_tag}{pool_txt}）", card.id)
+
+            for cid in (*target_comp.transition_cards, *target_comp.flex_cards):
+                card = self.repo.cards_by_id.get(cid)
+                if card is not None and card.tier <= cur_tier:
+                    _append(f"可买「{card.name_zh}」（T{card.tier} · 优质过渡）", card.id)
+
+            # Upcoming core if shop tier is lower than comp spike
+            for core in sorted_cores:
+                card = self.repo.cards_by_id.get(core.card_id)
+                if card is not None and card.tier == cur_tier + 1:
+                    _append(f"升T{card.tier}找「{card.name_zh}」（核心组件）", f"next:{card.id}")
+
+        if dom_race is not None and vision_result.shop_badges:
+            race_zh = _RACE_ZH.get(dom_race, dom_race.value)
+            matching_badges = [b for b in vision_result.shop_badges if b.race == dom_race]
+            if matching_badges:
+                tiers = " / ".join(f"T{b.tier}" for b in sorted(matching_badges, key=lambda b: b.tier, reverse=True)[:3])
+                _append(f"商店发现{race_zh}徽章：{tiers}（悬停确认后按上方买）", f"badges:{dom_race.value}")
+            elif not any(p.kind == PanelKind.SHOP_DETAIL for p in panels):
+                _append(f"当前商店暂无{race_zh}牌 · 可刷或先攒矿升本", "no_match")
+
+        return items

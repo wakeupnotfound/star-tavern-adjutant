@@ -45,6 +45,7 @@ class OverlayWindow(QWidget):
     diagnosticExportRequested = Signal()
     scoutTargetChanged = Signal(object)
     opponentEliminated = Signal(str)
+    preferredRaceChanged = Signal(object)
 
     def __init__(
         self,
@@ -102,6 +103,7 @@ class OverlayWindow(QWidget):
         self.sidebar.diagnosticExportRequested.connect(self.diagnosticExportRequested)
         self.sidebar.scoutTargetChanged.connect(self.scoutTargetChanged)
         self.sidebar.opponentEliminated.connect(self.opponentEliminated)
+        self.sidebar.preferredRaceChanged.connect(self.preferredRaceChanged)
         self.sidebar.collapseToggled.connect(lambda _c: self._position_sidebar())
         self.sidebar.dragMoved.connect(self._on_sidebar_dragged)
 
@@ -353,3 +355,14 @@ class OverlayWindow(QWidget):
                 self.sidebar_window.show()
                 self._sync_click_through()
         return not self._user_hidden
+
+    def ensure_visible(self) -> None:
+        """Restore visibility if the user previously hid the overlay before recalibration."""
+        self._user_hidden = False
+        if self._last_geom is not None:
+            self.sync_geometry(self._last_geom)
+        else:
+            self.show()
+            if self.sidebar_window is not None:
+                self.sidebar_window.show()
+                self._sync_click_through()

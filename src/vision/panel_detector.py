@@ -206,7 +206,7 @@ class PanelDetector:
 
         if len(rects) == 1:
             r = rects[0]
-            if is_golden_flags[0] or r.y >= int(round(0.42 * h)):
+            if is_golden_flags[0] or r.y >= int(round(0.48 * h)):
                 return PanelKind.BOARD_DETAIL
             return PanelKind.SHOP_DETAIL
 
