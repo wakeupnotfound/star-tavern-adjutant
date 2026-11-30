@@ -245,6 +245,7 @@ class VisionPipeline:
             phase,
             enable_ocr=self.enable_ocr,
             capture_self_context=capture_self_context,
+            read_deploy_banner=False,
         )
 
         shop_badges: List[DetectedBadge] = []
@@ -308,7 +309,22 @@ class VisionPipeline:
                         (((b.center_x - pcx) ** 2 + (b.center_y - pcy) ** 2) ** 0.5 for b in board_badges),
                         default=1e9,
                     )
-                    if shop_badges and min_shop + 40.0 < min_board and pr.y < int(round(0.55 * frame.shape[0])):
+                    is_shop_override = False
+                    if not board_badges and shop_badges:
+                        is_shop_override = True
+                    elif shop_badges and min_shop + 40.0 < min_board and pr.y < int(round(0.55 * frame.shape[0])):
+                        is_shop_override = True
+                    elif panels[0].card_id and panels[0].card_id in self.repo.cards_by_id:
+                        pcard = self.repo.cards_by_id[panels[0].card_id]
+                        shop_sigs = {(b.race, b.tier) for b in shop_badges}
+                        board_sigs = {(b.race, b.tier) for b in board_badges}
+                        if (
+                            (pcard.race, pcard.tier) in shop_sigs
+                            and (pcard.race, pcard.tier) not in board_sigs
+                            and pr.y < int(round(0.58 * frame.shape[0]))
+                        ):
+                            is_shop_override = True
+                    if is_shop_override:
                         panels[0] = panels[0].model_copy(update={"kind": PanelKind.SHOP_DETAIL})
 
                 for panel in panels:

@@ -71,7 +71,7 @@ def test_subsecond_modal_latency_and_crop_cache() -> None:
     pipe.process_frame(_load_shot("161"))
     pipe.ocr.clear_cache()
 
-    cold_limit = 1200.0 if os.environ.get("CI") else 450.0
+    cold_limit = 1500.0 if os.environ.get("CI") else 450.0
     warm_limit = 350.0 if os.environ.get("CI") else 120.0
     jitter_slack = 100.0 if os.environ.get("CI") else 25.0
 

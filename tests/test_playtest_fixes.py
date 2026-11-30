@@ -422,3 +422,78 @@ def test_targeted_deploy_survives_compression_banner_occlusion_and_full_board() 
     assert len(full_anns) == 1
     assert "号位" in full_anns[0].title_badge
     assert "定点插入" in full_anns[0].subtitle
+
+
+def test_card_memory_prunes_sold_same_race_cards_caps_7_slots_and_avoids_deploy_double_count() -> None:
+    from src.engine.coordinator import GameAdvisorEngine
+
+    repo = GameDataRepository()
+    lineup = MatchLineupTracker(repo)
+    engine = GameAdvisorEngine(repo)
+
+    # 1. Self-hand deploy card must NOT be double-counted into self_board on the same frame!
+    deploy_vis = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=3, round_num=3, deploy_card_name="死神"),
+        snapshot=BoardSnapshot(
+            phase=GamePhase.TAVERN_PREP,
+            tavern_tier=3,
+            round_num=3,
+            self_hand=[DetectedCard(card_id="terran_reaper_t1", slot_index=0)],
+        ),
+    )
+    enriched_deploy = lineup.update_and_enrich(deploy_vis)
+    engine.evaluate(enriched_deploy.snapshot)
+    assert engine.pool_tracker.get_observed_used("terran_reaper_t1") == 1
+
+    # 2. Same-race sold card (T1 SCV) evicted after 10 unobstructed frames with only T4/T5 Terran badges.
+    lineup._record_confirmed_card("terran_scv_t1")
+    lineup._record_confirmed_card("terran_marine_t4")
+    board_t4_t5 = [
+        DetectedBadge(
+            row="board",
+            race=Race.TERRAN,
+            tier=tier,
+            slot_index=idx,
+            center_x=350 + idx * 180,
+            center_y=870,
+            badge_rect=PixelRect(x=335 + idx * 180, y=855, width=32, height=32),
+            card_rect=PixelRect(x=280 + idx * 180, y=820, width=140, height=160),
+            confidence=0.95,
+        )
+        for idx, tier in enumerate((4, 5))
+    ]
+    unobstructed = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=5, round_num=6),
+        board_badges=board_t4_t5,
+        snapshot=BoardSnapshot(
+            phase=GamePhase.TAVERN_PREP,
+            tavern_tier=5,
+            round_num=6,
+            board_race_counts={Race.TERRAN: 2},
+        ),
+    )
+    for _ in range(10):
+        lineup.update_and_enrich(unobstructed)
+    assert "terran_scv_t1" not in lineup.confirmed_cards
+    assert "terran_marine_t4" in lineup.confirmed_cards
+
+    # 3. Hard 7-slot cap evicts oldest cards when >7 distinct cards are accumulated.
+    terr_cards = [c.id for c in repo.cards_by_id.values() if c.race == Race.TERRAN][:9]
+    assert len(terr_cards) >= 8
+    for cid in terr_cards:
+        lineup._tick += 1
+        lineup._record_confirmed_card(cid)
+    lineup.update_and_enrich(unobstructed)
+    assert len(lineup.confirmed_cards) <= 7
+
+    # 4. 4 consecutive unobstructed empty-board frames wipe stale confirmed cards.
+    empty_vis = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=5, round_num=7),
+        snapshot=BoardSnapshot(phase=GamePhase.TAVERN_PREP, tavern_tier=5, round_num=7),
+    )
+    for _ in range(4):
+        lineup.update_and_enrich(empty_vis)
+    assert lineup.confirmed_cards == {}

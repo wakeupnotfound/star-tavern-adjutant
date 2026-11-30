@@ -46,6 +46,10 @@ class MatchLineupTracker:
         self.board_badge_total: int = 0
         self.golden_badge_total: int = 0
         self.max_round_seen: int = 0
+        self._tick: int = 0
+        self._card_last_seen: Dict[str, int] = {}
+        self._absent_card_streak: Dict[str, int] = {}
+        self._empty_board_streak: int = 0
         self._absent_race_streak: Dict[Race, int] = {}
         self._last_phase: GamePhase = GamePhase.UNKNOWN
 
@@ -61,12 +65,18 @@ class MatchLineupTracker:
         self.board_badge_total = 0
         self.golden_badge_total = 0
         self.max_round_seen = 0
+        self._tick = 0
+        self._card_last_seen.clear()
+        self._absent_card_streak.clear()
+        self._empty_board_streak = 0
         self._absent_race_streak.clear()
         self._last_phase = GamePhase.UNKNOWN
 
     def _record_confirmed_card(self, card_id: str, is_golden: bool = False, confidence: float = 0.9) -> None:
         if card_id not in self.repo.cards_by_id:
             return
+        self._card_last_seen[card_id] = self._tick
+        self._absent_card_streak[card_id] = 0
         existing = self.confirmed_cards.get(card_id)
         if existing is None:
             self.confirmed_cards[card_id] = DetectedCard(
@@ -156,8 +166,10 @@ class MatchLineupTracker:
         is_occluded = bool(result.panels and result.panels[0].kind in _OCCLUDING_MODALS)
 
         if not is_occluded:
+            self._tick += 1
             # Refresh live board races when view is unobstructed.
             if result.board_badges or snap.board_race_counts:
+                self._empty_board_streak = 0
                 updated_races: Dict[Race, int] = {}
                 for r, cnt in snap.board_race_counts.items():
                     if cnt > 0:
@@ -186,15 +198,61 @@ class MatchLineupTracker:
                                     and cd.race == r
                                 ]
                                 for cid in to_drop:
-                                    del self.confirmed_cards[cid]
+                                    self.confirmed_cards.pop(cid, None)
+                                    self._absent_card_streak.pop(cid, None)
+                                    self._card_last_seen.pop(cid, None)
                                 self._absent_race_streak[r] = 0
                         else:
                             self._absent_race_streak[r] = 0
+
+                    # Per-card (race, tier) eviction when unobstructed & no popup covers board badges.
+                    if not result.panels:
+                        live_sigs = {(b.race, b.tier) for b in result.board_badges}
+                        for cid in list(self.confirmed_cards.keys()):
+                            card = self.repo.cards_by_id.get(cid)
+                            if card is None:
+                                continue
+                            if (card.race, card.tier) in live_sigs:
+                                self._absent_card_streak[cid] = 0
+                                self._card_last_seen[cid] = self._tick
+                            else:
+                                streak = self._absent_card_streak.get(cid, 0) + 1
+                                self._absent_card_streak[cid] = streak
+                                if streak >= 10:
+                                    self.confirmed_cards.pop(cid, None)
+                                    self._absent_card_streak.pop(cid, None)
+                                    self._card_last_seen.pop(cid, None)
+            elif not result.panels and not result.deploy_slot_rects:
+                self._empty_board_streak += 1
+                if self._empty_board_streak >= 4:
+                    self.confirmed_cards.clear()
+                    self.board_race_counts.clear()
+                    self._absent_race_streak.clear()
+                    self._absent_card_streak.clear()
+                    self._card_last_seen.clear()
+                    self.board_badge_total = 0
+                    self.golden_badge_total = 0
+            else:
+                self._empty_board_streak = 0
         else:
             # Under an occluding choice modal, keep remembered unoccluded counts and merge any visible side badges.
             for r, cnt in snap.board_race_counts.items():
                 if cnt > self.board_race_counts.get(r, 0):
                     self.board_race_counts[r] = cnt
+
+        # Enforce 7-slot hard cap so sold units cannot accumulate indefinitely.
+        while len(self.confirmed_cards) > 7:
+            drop_cid = max(
+                self.confirmed_cards.keys(),
+                key=lambda cid: (
+                    self._absent_card_streak.get(cid, 0),
+                    -self._card_last_seen.get(cid, 0),
+                    -(self.repo.cards_by_id[cid].tier if cid in self.repo.cards_by_id else 6),
+                ),
+            )
+            self.confirmed_cards.pop(drop_cid, None)
+            self._absent_card_streak.pop(drop_cid, None)
+            self._card_last_seen.pop(drop_cid, None)
 
         # Merge confirmed cards' races as floor ONLY when modal-occluded or no live board badges detected,
         # so sold stale cards cannot inflate an absent race above the player's live board race.
@@ -214,9 +272,9 @@ class MatchLineupTracker:
             if allow_floor or merged_races.get(r, 0) > 0:
                 merged_races[r] = max(merged_races.get(r, 0), cnt)
 
-        # Merge self_board cleanly without losing current frame's items.
+        # Merge self_board cleanly without losing current frame's items or double-counting self_hand.
         merged_board: List[DetectedCard] = list(snap.self_board)
-        present_ids = {c.card_id for c in merged_board}
+        present_ids = {c.card_id for c in merged_board} | {c.card_id for c in snap.self_hand}
         for cid, cached_card in self.confirmed_cards.items():
             if cid not in present_ids:
                 merged_board.append(
@@ -276,12 +334,12 @@ class MatchLineupTracker:
 
         if self.confirmed_cards:
             names: List[str] = []
-            for item in list(self.confirmed_cards.values())[:5]:
+            for item in list(self.confirmed_cards.values())[:7]:
                 card = self.repo.cards_by_id.get(item.card_id)
                 if card:
                     names.append(f"{card.name_zh}{'★' if item.is_golden else ''}")
             if names:
-                suffix = "…" if len(self.confirmed_cards) > 5 else ""
+                suffix = "…" if len(self.confirmed_cards) > 7 else ""
                 parts.append(f"已记卡牌：{'、'.join(names)}{suffix}")
         elif race_items:
             parts.append("悬停己方棋子可记住具体卡名")

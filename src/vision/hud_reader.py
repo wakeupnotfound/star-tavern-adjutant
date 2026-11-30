@@ -89,20 +89,18 @@ class HudReader:
 
     @staticmethod
     def _has_deploy_banner(crop: np.ndarray) -> bool:
-        """Sub-millisecond HSV gate for central `[ 为XXX选择部署位置 ]` bright/colored banner text."""
+        """Sub-millisecond HSV gate for central `[ 为XXX选择部署位置 ]` bright white text."""
         if crop is None or crop.size == 0:
             return False
         ch, cw = crop.shape[:2]
-        y0, y1 = int(round(ch * 0.20)), max(1, int(round(ch * 0.80)))
-        x0, x1 = int(round(cw * 0.12)), max(1, int(round(cw * 0.88)))
+        y0, y1 = int(round(ch * 0.25)), max(1, int(round(ch * 0.75)))
+        x0, x1 = int(round(cw * 0.15)), max(1, int(round(cw * 0.85)))
         mid = crop[y0:y1, x0:x1]
         if mid.size == 0:
             return False
         hsv = cv2.cvtColor(mid, cv2.COLOR_BGR2HSV)
-        bright = ((hsv[:, :, 2] >= 195) & (hsv[:, :, 1] <= 90)) | (
-            (hsv[:, :, 2] >= 165) & (hsv[:, :, 1] >= 90)
-        )
-        return float(np.mean(bright)) >= 0.025
+        bright_ratio = float(np.mean((hsv[:, :, 2] >= 220) & (hsv[:, :, 1] <= 70)))
+        return bright_ratio >= 0.06
 
     def read_deploy_card_name(self, frame: np.ndarray, force: bool = False) -> Optional[str]:
         """OCR the centered deploy prompt `[ 为XXX选择部署位置 ]` and extract card name."""
@@ -116,19 +114,22 @@ class HudReader:
         if not force and not self._has_deploy_banner(deploy_crop):
             return None
 
-        candidates = [
-            lambda c: self.ocr.read_single_line_raw(c),
-            lambda c: self.ocr.read_single_line_bright(c, thresh=135),
-            lambda c: self.ocr.read_text(c),
-        ]
+        readers = [lambda c: self.ocr.read_single_line_raw(c)]
+        if force:
+            readers.extend(
+                [
+                    lambda c: self.ocr.read_single_line_bright(c, thresh=135),
+                    lambda c: self.ocr.read_text(c),
+                ]
+            )
         pattern = re.compile(r"(?:为|力|对)\s*(.+?)\s*(?:选择|选泽|选)?\s*(?:部署|部暑|定点|位置)")
-        for reader_fn in candidates:
+        for reader_fn in readers:
             text, _ = reader_fn(deploy_crop)
             if not text:
                 continue
             match = pattern.search(text)
             if match:
-                cleaned = match.group(1).strip(" \t\r\n[]【】[]()（）:：")
+                cleaned = match.group(1).strip(" \t\r\n[]【】()（）:：")
                 if cleaned:
                     return cleaned
             if "部署" in text or "位置" in text:
@@ -157,6 +158,7 @@ class HudReader:
         phase: GamePhase,
         enable_ocr: bool = True,
         capture_self_context: bool = True,
+        read_deploy_banner: bool = True,
     ) -> HudReadout:
         if frame is None or frame.size == 0:
             return HudReadout()
@@ -308,7 +310,8 @@ class HudReader:
                         if val is not None and 0 <= val <= 25:
                             upgrade_cost = val
 
-            deploy_card_name = self.read_deploy_card_name(frame, force=False)
+            if read_deploy_banner:
+                deploy_card_name = self.read_deploy_card_name(frame, force=False)
 
         return HudReadout(
             tavern_tier=tavern_tier,
