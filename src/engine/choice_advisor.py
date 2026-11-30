@@ -687,14 +687,52 @@ class ChoiceAdvisor:
             )
         ]
 
-    @staticmethod
+    def _resolve_deploy_card(self, vision_result: VisionFrameResult) -> Optional[Card]:
+        if vision_result.snapshot.self_hand:
+            cid = vision_result.snapshot.self_hand[0].card_id
+            if cid in self.repo.cards_by_id:
+                return self.repo.cards_by_id[cid]
+        if vision_result.hud.deploy_card_name:
+            return self.repo.find_card_by_name(vision_result.hud.deploy_card_name)
+        return None
+
     def _annotate_deploy_slots(
+        self,
         vision_result: VisionFrameResult,
         dom_race: Optional[Race],
     ) -> List[OverlayAnnotation]:
         slots = vision_result.deploy_slot_rects
         if not slots:
             return []
+
+        deploy_card = self._resolve_deploy_card(vision_result)
+        target_race = (
+            deploy_card.race
+            if (deploy_card is not None and deploy_card.race != Race.NEUTRAL)
+            else dom_race
+        )
+        hint_blob = (
+            f"{deploy_card.name_zh} {' '.join(deploy_card.tags)} {deploy_card.mechanic_hint}"
+            if deploy_card is not None
+            else (vision_result.hud.deploy_card_name or "")
+        )
+        is_adjacency_card = any(
+            kw in hint_blob
+            for kw in (
+                "反应堆",
+                "挂件",
+                "科技实验室",
+                "实验室安保",
+                "征兵令",
+                "供能中心",
+                "发电站",
+                "能量塔",
+                "水晶塔",
+                "注卵",
+                "孵化",
+                "定点部署",
+            )
+        )
 
         board_badges = vision_result.board_badges
         if not board_badges:
@@ -703,51 +741,80 @@ class ChoiceAdvisor:
                     kind=AnnotationKind.DEPLOY_SLOT,
                     rect=slots[0],
                     level=HighlightLevel.GREEN,
-                    title_badge="★ 推荐部署此位",
+                    title_badge="★ 推荐部署 1号位",
                     subtitle="优先从最左侧槽位铺开",
                     rank=1,
                     score=75.0,
                 )
             ]
 
-        slot_scores: List[Tuple[float, int, str]] = []
-        occ_thresh = max(60, slots[0].width // 2)
-        adj_dist = max(250, slots[0].width * 2)
+        centers_x = [s.x + s.width // 2 for s in slots]
+        if len(centers_x) >= 2:
+            diffs = sorted(centers_x[i + 1] - centers_x[i] for i in range(len(centers_x) - 1))
+            slot_step = max(120, diffs[len(diffs) // 2])
+        else:
+            slot_step = max(240, slots[0].width * 2)
 
-        for idx, slot in enumerate(slots):
+        occ_thresh = max(48, int(round(slot_step * 0.36)))
+        adj_dist = max(180, int(round(slot_step * 1.25)))
+
+        def _score_slot(idx: int, slot: PixelRect, full_board: bool) -> Tuple[float, int, str]:
             scx = slot.x + slot.width // 2
-            # Check if a board badge is already sitting in this slot
-            occupied = any(abs(b.center_x - scx) <= occ_thresh for b in board_badges)
-            if occupied:
-                continue
+            score = 55.0 if full_board else 50.0
+            reason = "满场/定点插入 · 推荐挤入同族协同位" if full_board else "空余部署位"
+            left_same = False
+            right_same = False
 
-            score = 50.0
-            reason = "空余部署位"
-            # Prefer immediate right neighbor of same-race unit (for Pylon / Reactor / Egg adjacency)
             for b in board_badges:
                 dx = scx - b.center_x
                 if 0 < dx <= adj_dist:
-                    if dom_race is not None and b.race == dom_race:
-                        bonus = 42.0 if dom_race == Race.PROTOSS else 35.0
+                    if target_race is not None and b.race == target_race:
+                        left_same = True
+                        bonus = 42.0 if target_race == Race.PROTOSS else 35.0
+                        if full_board:
+                            bonus += b.tier * 1.5
                         if score < 50.0 + bonus:
                             score = 50.0 + bonus
-                            reason = (
-                                "紧贴右侧邻格 · 吃满水晶塔场强"
-                                if dom_race == Race.PROTOSS
-                                else f"紧贴右侧{_RACE_ZH[dom_race]}单位协同"
-                            )
+                            if not full_board:
+                                reason = (
+                                    "紧贴右侧邻格 · 吃满水晶塔场强"
+                                    if target_race == Race.PROTOSS
+                                    else f"紧贴右侧{_RACE_ZH[target_race]}单位协同"
+                                )
                     else:
                         score = max(score, 62.0)
-                elif abs(dx) <= adj_dist and dom_race is not None and b.race == dom_race:
-                    score = max(score, 78.0)
-                    reason = f"邻近{_RACE_ZH[dom_race]}友军协同位"
+                elif 0 < -dx <= adj_dist and target_race is not None and b.race == target_race:
+                    right_same = True
+                    cand_score = 78.0 + (b.tier * 1.5 if full_board else 0.0)
+                    if score < cand_score:
+                        score = cand_score
+                        if not full_board:
+                            reason = f"邻近{_RACE_ZH[target_race]}友军协同位"
 
-            # Tie-break toward leftmost free adjacent slot
+            if left_same and right_same:
+                sandwich = 98.0 if is_adjacency_card else 94.0
+                if score < sandwich:
+                    score = sandwich
+                    reason = (
+                        "左右夹心同族 · 吃满挂件/场强/注卵"
+                        if is_adjacency_card
+                        else "两侧邻近同族 · 双重站位协同"
+                    )
+
             score -= idx * 0.5
-            slot_scores.append((score, idx, reason))
+            return (score, idx, reason)
+
+        slot_scores: List[Tuple[float, int, str]] = []
+        for idx, slot in enumerate(slots):
+            scx = slot.x + slot.width // 2
+            occupied = any(abs(b.center_x - scx) <= occ_thresh for b in board_badges)
+            if occupied:
+                continue
+            slot_scores.append(_score_slot(idx, slot, full_board=False))
 
         if not slot_scores:
-            return []
+            slot_scores = [_score_slot(idx, slot, full_board=True) for idx, slot in enumerate(slots)]
+
         slot_scores.sort(key=lambda item: item[0], reverse=True)
         best_score, best_idx, best_reason = slot_scores[0]
         return [
@@ -755,7 +822,7 @@ class ChoiceAdvisor:
                 kind=AnnotationKind.DEPLOY_SLOT,
                 rect=slots[best_idx],
                 level=HighlightLevel.GOLD,
-                title_badge="★ 推荐部署此位",
+                title_badge=f"★ 推荐部署 {best_idx + 1}号位",
                 subtitle=best_reason,
                 rank=1,
                 score=round(best_score, 1),
@@ -889,6 +956,25 @@ class ChoiceAdvisor:
                 items.append(line)
 
         panels = vision_result.panels
+        if vision_result.deploy_slot_rects:
+            deploy_anns = self._annotate_deploy_slots(vision_result, dom_race)
+            if deploy_anns:
+                d_ann = deploy_anns[0]
+                slot_num = 1
+                for i, srect in enumerate(vision_result.deploy_slot_rects, start=1):
+                    if srect == d_ann.rect:
+                        slot_num = i
+                        break
+                deploy_card = self._resolve_deploy_card(vision_result)
+                card_label = (
+                    (deploy_card.name_zh if deploy_card else vision_result.hud.deploy_card_name)
+                    or "当前单位"
+                )
+                _append(
+                    f"★ 定点部署「{card_label}」→ 推荐 {slot_num} 号位（{d_ann.subtitle}）",
+                    f"deploy:{slot_num}",
+                )
+
         if panels and panels[0].kind in {
             PanelKind.TRIPLE_MODAL,
             PanelKind.MUTATION_MODAL,

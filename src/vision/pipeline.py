@@ -13,6 +13,7 @@ import numpy as np
 
 from src.core.config import GameDataRepository
 from src.core.models import BoardSnapshot, Card, DetectedCard, GamePhase, PixelRect, Race
+from src.core.platform import imread_unicode
 from src.vision.badge_detector import BadgeDetector
 from src.vision.hud_reader import HudReader
 from src.vision.models import DetectedBadge, DetectedPanel, PanelKind, VisionFrameResult
@@ -49,6 +50,10 @@ class VisionPipeline:
         self.panel_detector = PanelDetector(self.ocr, known_title_matcher=self._is_known_panel_title)
         self.hud_reader = HudReader(repo.roi_bundle, self.ocr)
         self.smoother = TemporalSmoother(window_size=smooth_window)
+        self._deploy_arrow_template = imread_unicode(
+            self.templates_dir / "deploy_arrow.png",
+            cv2.IMREAD_COLOR,
+        )
         self._last_raw_phase: Optional[GamePhase] = None
 
     def _is_known_panel_title(self, kind: PanelKind, raw_title: str) -> bool:
@@ -161,34 +166,64 @@ class VisionPipeline:
         return None, None
 
     @staticmethod
-    def _detect_deploy_slot_rects(frame: np.ndarray) -> List[PixelRect]:
+    def _detect_deploy_slot_rects(
+        frame: np.ndarray,
+        deploy_arrow_template: Optional[np.ndarray] = None,
+    ) -> List[PixelRect]:
         h, w = frame.shape[:2]
         sx, sy = w / 2560.0, h / 1440.0
         y_start = int(round(0.62 * h))
         y_end = int(round(0.82 * h))
         band = frame[y_start:y_end, :]
-        hsv = cv2.cvtColor(band, cv2.COLOR_BGR2HSV)
-        cyan = (
-            (hsv[:, :, 0] >= 80)
-            & (hsv[:, :, 0] <= 98)
-            & (hsv[:, :, 1] >= 150)
-            & (hsv[:, :, 2] >= 180)
-        ).astype(np.uint8) * 255
-        k = max(5, int(round(15 * sy)))
-        cyan = cv2.morphologyEx(cyan, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
-        contours, _ = cv2.findContours(cyan, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-        min_dim = max(16, int(round(45 * min(sx, sy))))
-        max_dim = max(48, int(round(140 * max(sx, sy))))
         centers: List[Tuple[int, int]] = []
-        for cnt in contours:
-            rx, ry, rw, rh = cv2.boundingRect(cnt)
-            if min_dim <= rw <= max_dim and min_dim <= rh <= max_dim:
-                centers.append((rx + rw // 2, y_start + ry + rh // 2))
+        if deploy_arrow_template is not None and deploy_arrow_template.size > 0:
+            tw = max(12, int(round(deploy_arrow_template.shape[1] * sy)))
+            th = max(12, int(round(deploy_arrow_template.shape[0] * sy)))
+            if band.shape[0] >= th and band.shape[1] >= tw:
+                tmpl = cv2.resize(deploy_arrow_template, (tw, th), interpolation=cv2.INTER_AREA)
+                res = cv2.matchTemplate(band, tmpl, cv2.TM_CCOEFF_NORMED).copy()
+                min_gap_x = max(40, int(round(180 * sy)))
+                raw_pts: List[Tuple[int, int]] = []
+                while True:
+                    _, val, _, loc = cv2.minMaxLoc(res)
+                    if val < 0.52:
+                        break
+                    raw_pts.append((loc[0] + tw // 2, y_start + loc[1] + th // 2))
+                    rx0 = max(0, loc[0] - min_gap_x)
+                    rx1 = min(res.shape[1], loc[0] + min_gap_x)
+                    res[:, rx0:rx1] = -1.0
+                if raw_pts:
+                    y_tol = max(12, int(round(28 * sy)))
+                    best_row: List[Tuple[int, int]] = []
+                    for _, cy in raw_pts:
+                        row = [pt for pt in raw_pts if abs(pt[1] - cy) <= y_tol]
+                        if len(row) > len(best_row):
+                            best_row = row
+                    centers = sorted(best_row or raw_pts, key=lambda pt: pt[0])
 
-        centers.sort(key=lambda pt: pt[0])
-        pad_w = max(48, int(round(240 * sx)))
-        pad_h = max(48, int(round(240 * sy)))
+        if not centers:
+            hsv = cv2.cvtColor(band, cv2.COLOR_BGR2HSV)
+            cyan = (
+                (hsv[:, :, 0] >= 80)
+                & (hsv[:, :, 0] <= 98)
+                & (hsv[:, :, 1] >= 150)
+                & (hsv[:, :, 2] >= 180)
+            ).astype(np.uint8) * 255
+            k = max(5, int(round(15 * sy)))
+            cyan = cv2.morphologyEx(cyan, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
+            contours, _ = cv2.findContours(cyan, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+            min_dim = max(16, int(round(45 * min(sx, sy))))
+            max_dim = max(48, int(round(140 * max(sx, sy))))
+            for cnt in contours:
+                rx, ry, rw, rh = cv2.boundingRect(cnt)
+                if min_dim <= rw <= max_dim and min_dim <= rh <= max_dim:
+                    centers.append((rx + rw // 2, y_start + ry + rh // 2))
+            centers.sort(key=lambda pt: pt[0])
+
+        pad_w = max(44, int(round(144 * sy)))
+        pad_h = max(44, int(round(144 * sy)))
         rects: List[PixelRect] = []
         for cx, cy in centers:
             rx = max(0, min(w - 1, cx - pad_w // 2))
@@ -318,6 +353,27 @@ class VisionPipeline:
                     detail_race_counter.get(race, 0),
                 )
 
+            has_choice_modal = bool(
+                panels
+                and panels[0].kind
+                in {
+                    PanelKind.TRIPLE_MODAL,
+                    PanelKind.MUTATION_MODAL,
+                    PanelKind.UPGRADE_MODAL,
+                    PanelKind.ALLIANCE_MODAL,
+                }
+            )
+            if not has_choice_modal:
+                deploy_slot_rects = self._detect_deploy_slot_rects(
+                    frame,
+                    self._deploy_arrow_template,
+                )
+
+            if deploy_slot_rects and not hud.deploy_card_name and self.enable_ocr:
+                recovered = self.hud_reader.read_deploy_card_name(frame, force=True)
+                if recovered:
+                    hud = hud.model_copy(update={"deploy_card_name": recovered})
+
             if hud.deploy_card_name:
                 deploy_card = self.repo.find_card_by_name(hud.deploy_card_name)
                 if deploy_card is not None:
@@ -329,7 +385,6 @@ class VisionPipeline:
                             slot_index=0,
                         )
                     )
-                deploy_slot_rects = self._detect_deploy_slot_rects(frame)
 
         raw_snapshot = BoardSnapshot(
             phase=phase,
@@ -343,8 +398,8 @@ class VisionPipeline:
             self_hand=self_hand,
             board_race_counts=board_race_counts,
         )
-        # Instant commit when modals, deploy prompts, or active shop/hero phases appear so time-critical picks never lag.
-        urgent = bool(panels or hud.deploy_card_name) or (
+        # Instant commit when modals, deploy prompts/slots, or active shop/hero phases appear so time-critical picks never lag.
+        urgent = bool(panels or hud.deploy_card_name or deploy_slot_rects) or (
             phase in {GamePhase.TAVERN_PREP, GamePhase.HERO_SELECT}
             and phase != self._last_raw_phase
         )

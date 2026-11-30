@@ -89,18 +89,58 @@ class HudReader:
 
     @staticmethod
     def _has_deploy_banner(crop: np.ndarray) -> bool:
-        """Sub-millisecond HSV gate for central `[ 为XXX选择部署位置 ]` bright white text."""
+        """Sub-millisecond HSV gate for central `[ 为XXX选择部署位置 ]` bright/colored banner text."""
         if crop is None or crop.size == 0:
             return False
         ch, cw = crop.shape[:2]
-        y0, y1 = int(round(ch * 0.25)), max(1, int(round(ch * 0.75)))
-        x0, x1 = int(round(cw * 0.15)), max(1, int(round(cw * 0.85)))
+        y0, y1 = int(round(ch * 0.20)), max(1, int(round(ch * 0.80)))
+        x0, x1 = int(round(cw * 0.12)), max(1, int(round(cw * 0.88)))
         mid = crop[y0:y1, x0:x1]
         if mid.size == 0:
             return False
         hsv = cv2.cvtColor(mid, cv2.COLOR_BGR2HSV)
-        bright_ratio = float(np.mean((hsv[:, :, 2] >= 220) & (hsv[:, :, 1] <= 70)))
-        return bright_ratio >= 0.06
+        bright = ((hsv[:, :, 2] >= 195) & (hsv[:, :, 1] <= 90)) | (
+            (hsv[:, :, 2] >= 165) & (hsv[:, :, 1] >= 90)
+        )
+        return float(np.mean(bright)) >= 0.025
+
+    def read_deploy_card_name(self, frame: np.ndarray, force: bool = False) -> Optional[str]:
+        """OCR the centered deploy prompt `[ 为XXX选择部署位置 ]` and extract card name."""
+        if frame is None or frame.size == 0 or self.ocr is None or not self.ocr.available:
+            return None
+        h, w = frame.shape[:2]
+        profile = select_roi_profile(self.roi_bundle, w, h)
+        deploy_crop = self._crop_field(frame, profile, "deploy_banner")
+        if deploy_crop is None or deploy_crop.size == 0:
+            return None
+        if not force and not self._has_deploy_banner(deploy_crop):
+            return None
+
+        candidates = [
+            lambda c: self.ocr.read_single_line_raw(c),
+            lambda c: self.ocr.read_single_line_bright(c, thresh=135),
+            lambda c: self.ocr.read_text(c),
+        ]
+        pattern = re.compile(r"(?:为|力|对)\s*(.+?)\s*(?:选择|选泽|选)?\s*(?:部署|部暑|定点|位置)")
+        for reader_fn in candidates:
+            text, _ = reader_fn(deploy_crop)
+            if not text:
+                continue
+            match = pattern.search(text)
+            if match:
+                cleaned = match.group(1).strip(" \t\r\n[]【】[]()（）:：")
+                if cleaned:
+                    return cleaned
+            if "部署" in text or "位置" in text:
+                stripped = re.sub(
+                    r"^.*?[为力对]|(?:选择|选泽|选)?(?:部署|部暑|定点)?(?:位置)?",
+                    "",
+                    text,
+                )
+                stripped = stripped.strip(" \t\r\n[]【】()（）:：")
+                if 2 <= len(stripped) <= 12:
+                    return stripped
+        return None
 
     @staticmethod
     def _crop_field(frame: np.ndarray, profile: RoiProfile, key: str) -> Optional[np.ndarray]:
@@ -268,15 +308,7 @@ class HudReader:
                         if val is not None and 0 <= val <= 25:
                             upgrade_cost = val
 
-            deploy_crop = self._crop_field(frame, profile, "deploy_banner")
-            if deploy_crop is not None and self._has_deploy_banner(deploy_crop):
-                text, _ = self.ocr.read_single_line_raw(deploy_crop)
-                match = re.search(r"为\s*(.+?)\s*选择部署", text)
-                if not match:
-                    text, _ = self.ocr.read_text(deploy_crop)
-                    match = re.search(r"为\s*(.+?)\s*选择部署", text)
-                if match:
-                    deploy_card_name = match.group(1).strip()
+            deploy_card_name = self.read_deploy_card_name(frame, force=False)
 
         return HudReadout(
             tavern_tier=tavern_tier,

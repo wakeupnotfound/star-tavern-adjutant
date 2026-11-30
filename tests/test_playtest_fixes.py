@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 from src.app import _enrich_overlay_state
 from src.core.config import GameDataRepository
 from src.core.models import (
+    AnnotationKind,
     BoardSnapshot,
     DetectedCard,
     GamePhase,
@@ -330,3 +331,94 @@ def test_combat_vs_detects_self_on_right_via_portrait_and_power_fallback() -> No
     hud_r2 = fake_pipe.hud_reader.read_hud(blank, GamePhase.COMBAT, enable_ocr=True)
     assert hud_r2.combat_self_power == 800
     assert hud_r2.combat_opp_power == 900
+
+
+def test_targeted_deploy_survives_compression_banner_occlusion_and_full_board() -> None:
+    from pathlib import Path
+    import cv2
+    from src.core.platform import imread_unicode
+    from src.engine.coordinator import GameAdvisorEngine
+    from src.vision.pipeline import VisionPipeline
+
+    repo = GameDataRepository()
+    pipe = VisionPipeline(repo, enable_ocr=True, smooth_window=1)
+    engine = GameAdvisorEngine(repo)
+    choice = ChoiceAdvisor(repo)
+    assets_dir = Path(__file__).resolve().parents[1] / "docs" / "assets"
+
+    p166 = assets_dir / "微信图片_20261126143005_166_221.png"
+    if p166.is_file():
+        f166 = imread_unicode(p166, cv2.IMREAD_COLOR)
+        assert f166 is not None
+
+        # 1. Compressed 1080p JPEG-60 & 720p JPEG-55 still detect all 5 deploy slots and recommend slot 3!
+        for sz, q in [((1920, 1080), 60), ((1280, 720), 55)]:
+            scaled = cv2.resize(f166, sz, interpolation=cv2.INTER_AREA)
+            _, buf = cv2.imencode(".jpg", scaled, [int(cv2.IMWRITE_JPEG_QUALITY), q])
+            comp_img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+            vis = pipe.process_frame(comp_img)
+            assert len(vis.deploy_slot_rects) == 5
+            st = _enrich_overlay_state(
+                engine.evaluate(vis.snapshot),
+                vis,
+                choice_advisor=choice,
+                frame_shape=comp_img.shape[:2],
+            )
+            deploy_anns = [a for a in st.annotations if a.kind == AnnotationKind.DEPLOY_SLOT]
+            assert len(deploy_anns) == 1
+            assert deploy_anns[0].rect == vis.deploy_slot_rects[2]
+            assert "3号位" in deploy_anns[0].title_badge
+            assert any("定点部署" in line and "3 号位" in line for line in st.recommended_buy_items)
+
+        # 2. Even if banner text is occluded/missing, arrow template still finds all 5 deploy slots!
+        no_banner = f166.copy()
+        h, w = no_banner.shape[:2]
+        no_banner[int(0.50 * h) : int(0.60 * h), int(0.30 * w) : int(0.70 * w)] = 40
+        vis_nb = pipe.process_frame(no_banner)
+        assert vis_nb.hud.deploy_card_name is None
+        assert len(vis_nb.deploy_slot_rects) == 5
+
+        # 3. Non-deploy screenshots must yield 0 false-positive deploy slots.
+        for non_key in ("161_221.png", "167_221.png", "172_221.png", "173_221.png"):
+            matches = list(assets_dir.glob(f"*{non_key}"))
+            if matches:
+                other = imread_unicode(matches[0], cv2.IMREAD_COLOR)
+                assert other is not None
+                assert pipe.process_frame(other).deploy_slot_rects == []
+
+    # 4. Full-board fallback: all detected slots occupied -> still recommends best same-race insert slot.
+    slots = [
+        PixelRect(x=300 + i * 350, y=900, width=140, height=140)
+        for i in range(4)
+    ]
+    badges = [
+        DetectedBadge(
+            row="board",
+            race=Race.TERRAN if i in (1, 2) else Race.ZERG,
+            tier=i + 2,
+            slot_index=i,
+            center_x=370 + i * 350,
+            center_y=870,
+            badge_rect=PixelRect(x=355 + i * 350, y=855, width=32, height=32),
+            card_rect=PixelRect(x=300 + i * 350, y=820, width=140, height=160),
+            confidence=0.9,
+        )
+        for i in range(4)
+    ]
+    full_vis = VisionFrameResult(
+        phase=GamePhase.TAVERN_PREP,
+        hud=HudReadout(tavern_tier=4, round_num=6, deploy_card_name="反应堆组件"),
+        board_badges=badges,
+        deploy_slot_rects=slots,
+        snapshot=BoardSnapshot(
+            phase=GamePhase.TAVERN_PREP,
+            tavern_tier=4,
+            round_num=6,
+            self_hand=[DetectedCard(card_id="terran_reactor_t3", slot_index=0)],
+            board_race_counts={Race.TERRAN: 2, Race.ZERG: 2},
+        ),
+    )
+    full_anns = choice._annotate_deploy_slots(full_vis, Race.TERRAN)
+    assert len(full_anns) == 1
+    assert "号位" in full_anns[0].title_badge
+    assert "定点插入" in full_anns[0].subtitle
