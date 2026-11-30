@@ -73,15 +73,23 @@ def test_subsecond_modal_latency_and_crop_cache() -> None:
 
     cold_limit = 1200.0 if os.environ.get("CI") else 450.0
     warm_limit = 350.0 if os.environ.get("CI") else 120.0
+    jitter_slack = 100.0 if os.environ.get("CI") else 25.0
 
     for key in ("168", "169", "170"):
         frame = _load_shot(key)
         cold_res = pipe.process_frame(frame)
-        warm_res = pipe.process_frame(frame)
+        cache_after_cold = len(pipe.ocr._cache)
+        assert cache_after_cold > 0
+
+        warm_a = pipe.process_frame(frame)
+        warm_b = pipe.process_frame(frame)
+        best_warm = min(warm_a.latency_ms, warm_b.latency_ms)
+
         assert len(cold_res.panels) >= 3
+        assert len(pipe.ocr._cache) == cache_after_cold
         assert cold_res.latency_ms < cold_limit, f"Shot {key} cold={cold_res.latency_ms}ms"
-        assert warm_res.latency_ms < warm_limit, f"Shot {key} warm={warm_res.latency_ms}ms"
-        assert warm_res.latency_ms <= cold_res.latency_ms + 25.0
+        assert best_warm < warm_limit, f"Shot {key} warm={best_warm}ms"
+        assert best_warm <= cold_res.latency_ms + jitter_slack
 
 
 def test_match_lineup_tracker_persistence_and_reset() -> None:

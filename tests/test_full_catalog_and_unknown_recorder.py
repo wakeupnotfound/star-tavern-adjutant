@@ -257,5 +257,6 @@ def test_runtime_and_launcher_merge_unknown_cards(tmp_path: Path) -> None:
         assert hasattr(win, "merge_unknown_btn")
         assert rt.merge_unknown_cards() == 0
     finally:
+        win._force_quit = True
         win.close()
         rt.shutdown()
