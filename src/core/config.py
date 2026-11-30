@@ -88,10 +88,7 @@ class GameDataRepository:
         self.cards_by_id: Dict[str, Card] = {}
         self.cards_by_tier: Dict[int, List[Card]] = {t: [] for t in range(1, 7)}
         self._card_name_index: Dict[str, Card] = {}
-        for card in self.card_catalog.cards:
-            self.cards_by_id[card.id] = card
-            self.cards_by_tier[card.tier].append(card)
-            self._index_card_names(card)
+        self._rebuild_card_indexes()
 
         self.heroes_by_id: Dict[str, Hero] = {
             hero.id: hero for hero in self.hero_catalog.heroes
@@ -99,6 +96,23 @@ class GameDataRepository:
         self.comps_by_id: Dict[str, Comp] = {
             comp.id: comp for comp in self.comp_catalog.comps
         }
+
+    def _rebuild_card_indexes(self) -> None:
+        self.cards_by_id.clear()
+        self.cards_by_tier = {t: [] for t in range(1, 7)}
+        self._card_name_index.clear()
+        for card in self.card_catalog.cards:
+            self.cards_by_id[card.id] = card
+            self.cards_by_tier[card.tier].append(card)
+            self._index_card_names(card)
+
+    def reload_cards(self) -> int:
+        """Reload `cards/cards_cn.json` from disk and rebuild lookup indexes in-place."""
+        self.card_catalog = CardCatalog.model_validate(
+            _load_json(self.data_dir / "cards" / "cards_cn.json")
+        )
+        self._rebuild_card_indexes()
+        return len(self.cards_by_id)
 
     def _index_card_names(self, card: Card) -> None:
         names = [card.name_zh, card.name_en, *card.aliases]

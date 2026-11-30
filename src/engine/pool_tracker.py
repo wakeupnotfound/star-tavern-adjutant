@@ -81,15 +81,32 @@ class CardPoolTracker:
         5: 16,
         6: 14,
     }
+    _INACTIVE_PACK_WEIGHT: float = 0.25
 
     def get_tier_pool_remaining(self, max_tavern_tier: int) -> int:
+        active_packs = {
+            c.pack
+            for c in self.repo.card_catalog.cards
+            if c.pack != "核心" and self.get_observed_used(c.id) > 0
+        }
         remaining_sum = 0
         for tier in range(1, max(1, min(6, max_tavern_tier)) + 1):
             cards = self.repo.cards_by_tier.get(tier, [])
-            for card in cards:
+            core_and_active = [c for c in cards if c.pack == "核心" or c.pack in active_packs]
+            inactive_exp = [c for c in cards if c.pack != "核心" and c.pack not in active_packs]
+
+            for card in core_and_active:
                 remaining_sum += self.get_remaining_estimate(card.id)
+
+            inactive_sum = sum(self.get_remaining_estimate(c.id) for c in inactive_exp)
+            if inactive_sum > 0:
+                remaining_sum += int(round(inactive_sum * self._INACTIVE_PACK_WEIGHT))
+
             est_types = self._ESTIMATED_CARD_TYPES_BY_TIER.get(tier, len(cards))
-            uncataloged = max(0, est_types - len(cards))
+            effective_types = len(core_and_active) + int(
+                round(len(inactive_exp) * self._INACTIVE_PACK_WEIGHT)
+            )
+            uncataloged = max(0, est_types - effective_types)
             if uncataloged > 0:
                 tier_pool = int(self.repo.card_catalog.pool_size_by_tier.get(str(tier), 9))
                 remaining_sum += uncataloged * max(1, int(round(tier_pool * 0.85)))

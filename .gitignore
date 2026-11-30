@@ -12,6 +12,8 @@ build/
 .venv_win/
 debug_previews/
 overlay_previews/
+diagnostics/
+unknown_cards.json
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

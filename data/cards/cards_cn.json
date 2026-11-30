@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "server": "CN",
   "language": "zh-CN",
-  "map_version": "sc_tavern_cn_baseline",
+  "map_version": "sc_tavern_cn_full_packs_v12",
   "pool_size_by_tier": {
     "1": 16,
     "2": 15,
@@ -16,716 +16,3057 @@
       "id": "terran_scv_t1",
       "name_zh": "SCV",
       "name_en": "SCV",
-      "aliases": ["农民", "工蜂机甲"],
+      "aliases": [
+        "农民",
+        "工蜂机甲"
+      ],
       "tier": 1,
       "race": "Terran",
-      "tags": ["经济", "机械", "前期打工"],
+      "tags": [
+        "经济",
+        "机械",
+        "前期打工"
+      ],
       "mechanic_hint": "前期经济与基础机械打工卡",
-      "template_path": "templates/cards/terran_scv_t1.png"
+      "template_path": "templates/cards/terran_scv_t1.png",
+      "pack": "核心"
     },
     {
       "id": "terran_reaper_t1",
       "name_zh": "死神",
       "name_en": "Reaper",
-      "aliases": ["收割者"],
+      "aliases": [
+        "收割者"
+      ],
       "tier": 1,
       "race": "Terran",
-      "tags": ["生化", "前期打工"],
+      "tags": [
+        "生化",
+        "前期打工"
+      ],
       "mechanic_hint": "一本优质生化战力过渡卡",
-      "template_path": "templates/cards/terran_reaper_t1.png"
+      "template_path": "templates/cards/terran_reaper_t1.png",
+      "pack": "核心"
     },
     {
       "id": "terran_medic_t2",
       "name_zh": "医疗兵",
       "name_en": "Medic",
-      "aliases": ["护士", "医生"],
+      "aliases": [
+        "护士",
+        "医生"
+      ],
       "tier": 2,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "治疗"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "治疗"
+      ],
       "mechanic_hint": "生化体系核心续航单位，配合反应堆提升铺场",
-      "template_path": "templates/cards/terran_medic_t2.png"
+      "template_path": "templates/cards/terran_medic_t2.png",
+      "pack": "核心"
     },
     {
       "id": "terran_hellion_t2",
       "name_zh": "恶火",
       "name_en": "Hellion",
-      "aliases": ["火车", "恶蝠"],
+      "aliases": [
+        "火车",
+        "恶蝠"
+      ],
       "tier": 2,
       "race": "Terran",
-      "tags": ["机械", "反应堆", "AOE"],
+      "tags": [
+        "机械",
+        "反应堆",
+        "AOE"
+      ],
       "mechanic_hint": "二本机械化优质群伤过渡",
-      "template_path": "templates/cards/terran_hellion_t2.png"
+      "template_path": "templates/cards/terran_hellion_t2.png",
+      "pack": "核心"
     },
     {
       "id": "terran_marauder_t3",
       "name_zh": "劫掠者",
       "name_en": "Marauder",
-      "aliases": ["光头", "光头哥"],
+      "aliases": [
+        "光头",
+        "光头哥"
+      ],
       "tier": 3,
       "race": "Terran",
-      "tags": ["生化", "重甲克星"],
+      "tags": [
+        "生化",
+        "重甲克星"
+      ],
       "mechanic_hint": "生化流中坚前排与减速控制",
-      "template_path": "templates/cards/terran_marauder_t3.png"
+      "template_path": "templates/cards/terran_marauder_t3.png",
+      "pack": "核心"
     },
     {
       "id": "terran_reactor_t3",
       "name_zh": "反应堆组件",
       "name_en": "Reactor Addon",
-      "aliases": ["反应堆", "双倍挂件"],
+      "aliases": [
+        "反应堆",
+        "双倍挂件"
+      ],
       "tier": 3,
       "race": "Terran",
-      "tags": ["反应堆", "挂件", "生化", "双倍产出"],
+      "tags": [
+        "反应堆",
+        "挂件",
+        "生化",
+        "双倍产出"
+      ],
       "mechanic_hint": "人族生化铺场核心挂件，需注意入场相邻位",
-      "template_path": "templates/cards/terran_reactor_t3.png"
+      "template_path": "templates/cards/terran_reactor_t3.png",
+      "pack": "核心"
     },
     {
       "id": "terran_marine_t4",
       "name_zh": "机枪兵",
       "name_en": "Marine",
-      "aliases": ["枪兵", "陆战队员"],
+      "aliases": [
+        "枪兵",
+        "陆战队员"
+      ],
       "tier": 4,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "高频攻击"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "高频攻击"
+      ],
       "mechanic_hint": "四本生化核心主力，依赖反应堆快速爆兵",
-      "template_path": "templates/cards/terran_marine_t4.png"
+      "template_path": "templates/cards/terran_marine_t4.png",
+      "pack": "核心"
     },
     {
       "id": "terran_siege_tank_t4",
       "name_zh": "攻城坦克",
       "name_en": "Siege Tank",
-      "aliases": ["坦克"],
+      "aliases": [
+        "坦克"
+      ],
       "tier": 4,
       "race": "Terran",
-      "tags": ["机械", "科技实验室", "远程炮火"],
+      "tags": [
+        "机械",
+        "科技实验室",
+        "远程炮火"
+      ],
       "mechanic_hint": "可兼容生化后排火力与机械化重甲核心",
-      "template_path": "templates/cards/terran_siege_tank_t4.png"
+      "template_path": "templates/cards/terran_siege_tank_t4.png",
+      "pack": "核心"
     },
     {
       "id": "terran_crossfire_t4",
       "name_zh": "交叉火力",
       "name_en": "Crossfire",
-      "aliases": ["交叉火力组件", "双联炮台"],
+      "aliases": [
+        "交叉火力组件",
+        "双联炮台"
+      ],
       "tier": 4,
       "race": "Terran",
-      "tags": ["机械", "科技实验室", "重工业"],
+      "tags": [
+        "机械",
+        "科技实验室",
+        "重工业"
+      ],
       "mechanic_hint": "人族四本科技实验室机械化关键组件",
-      "template_path": "templates/cards/terran_crossfire_t4.png"
+      "template_path": "templates/cards/terran_crossfire_t4.png",
+      "pack": "核心"
     },
     {
       "id": "terran_tychus_t5",
       "name_zh": "泰凯斯",
       "name_en": "Tychus",
-      "aliases": ["泰叔", "泰凯斯·芬利"],
+      "aliases": [
+        "泰叔",
+        "泰凯斯·芬利"
+      ],
       "tier": 5,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "核心终结"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "核心终结"
+      ],
       "mechanic_hint": "五本生化流核心领军输出",
-      "template_path": "templates/cards/terran_tychus_t5.png"
+      "template_path": "templates/cards/terran_tychus_t5.png",
+      "pack": "核心"
     },
     {
       "id": "terran_thor_t5",
       "name_zh": "雷神",
       "name_en": "Thor",
-      "aliases": ["托尔"],
+      "aliases": [
+        "托尔"
+      ],
       "tier": 5,
       "race": "Terran",
-      "tags": ["机械", "科技实验室", "重型"],
+      "tags": [
+        "机械",
+        "科技实验室",
+        "重型"
+      ],
       "mechanic_hint": "五本机械化重装火力核心",
-      "template_path": "templates/cards/terran_thor_t5.png"
+      "template_path": "templates/cards/terran_thor_t5.png",
+      "pack": "核心"
     },
     {
       "id": "terran_battlecruiser_t6",
       "name_zh": "战列巡洋舰",
       "name_en": "Battlecruiser",
-      "aliases": ["大和", "大和舰"],
+      "aliases": [
+        "大和",
+        "大和舰"
+      ],
       "tier": 6,
       "race": "Terran",
-      "tags": ["机械", "科技实验室", "终极舰船"],
+      "tags": [
+        "机械",
+        "科技实验室",
+        "终极舰船"
+      ],
       "mechanic_hint": "六本机械化终极旗舰与折跃火力",
-      "template_path": "templates/cards/terran_battlecruiser_t6.png"
+      "template_path": "templates/cards/terran_battlecruiser_t6.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_zealot_t1",
       "name_zh": "狂热者",
       "name_en": "Zealot",
-      "aliases": ["叉子", "XX"],
+      "aliases": [
+        "叉子",
+        "XX"
+      ],
       "tier": 1,
       "race": "Protoss",
-      "tags": ["能量塔", "前期打工", "折跃"],
+      "tags": [
+        "能量塔",
+        "前期打工",
+        "折跃"
+      ],
       "mechanic_hint": "神族一本最稳前排打工单位",
-      "template_path": "templates/cards/protoss_zealot_t1.png"
+      "template_path": "templates/cards/protoss_zealot_t1.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_power_center_t2",
       "name_zh": "供能中心",
       "name_en": "Pylon Hub",
-      "aliases": ["能量塔", "水晶塔", "供能塔"],
+      "aliases": [
+        "能量塔",
+        "水晶塔",
+        "供能塔"
+      ],
       "tier": 2,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "核心供能"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "核心供能"
+      ],
       "mechanic_hint": "神族场强核心，为自身和相邻地面提供场强能量",
-      "template_path": "templates/cards/protoss_power_center_t2.png"
+      "template_path": "templates/cards/protoss_power_center_t2.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_stalker_t2",
       "name_zh": "追猎者",
       "name_en": "Stalker",
-      "aliases": ["追猎", "龙骑"],
+      "aliases": [
+        "追猎",
+        "龙骑"
+      ],
       "tier": 2,
       "race": "Protoss",
-      "tags": ["折跃", "能量塔", "远程"],
+      "tags": [
+        "折跃",
+        "能量塔",
+        "远程"
+      ],
       "mechanic_hint": "二本神族远程过渡主力，吃场强提升输出",
-      "template_path": "templates/cards/protoss_stalker_t2.png"
+      "template_path": "templates/cards/protoss_stalker_t2.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_immortal_t3",
       "name_zh": "不朽者",
       "name_en": "Immortal",
-      "aliases": ["不朽", "白炮"],
+      "aliases": [
+        "不朽",
+        "白炮"
+      ],
       "tier": 3,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "重甲"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "重甲"
+      ],
       "mechanic_hint": "三本神族扎实前排，刚毅护盾抗爆发",
-      "template_path": "templates/cards/protoss_immortal_t3.png"
+      "template_path": "templates/cards/protoss_immortal_t3.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_voidray_t4",
       "name_zh": "虚空辉光舰",
       "name_en": "Void Ray",
-      "aliases": ["虚空", "电风扇"],
+      "aliases": [
+        "虚空",
+        "电风扇"
+      ],
       "tier": 4,
       "race": "Protoss",
-      "tags": ["舰队", "折跃", "持续伤害"],
+      "tags": [
+        "舰队",
+        "折跃",
+        "持续伤害"
+      ],
       "mechanic_hint": "黄金舰队四本核心输出与过渡支柱",
-      "template_path": "templates/cards/protoss_voidray_t4.png"
+      "template_path": "templates/cards/protoss_voidray_t4.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_colossus_t5",
       "name_zh": "火巨像",
       "name_en": "Thermal Colossus",
-      "aliases": ["巨像", "热能巨像"],
+      "aliases": [
+        "巨像",
+        "热能巨像"
+      ],
       "tier": 5,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "AOE", "召回"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "AOE",
+        "召回"
+      ],
       "mechanic_hint": "神族地面终极AOE核心，需紧贴供能中心吃满场强",
-      "template_path": "templates/cards/protoss_colossus_t5.png"
+      "template_path": "templates/cards/protoss_colossus_t5.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_archon_t5",
       "name_zh": "高阶圣堂武士",
       "name_en": "High Templar",
-      "aliases": ["白球", "电兵", "执政官"],
+      "aliases": [
+        "白球",
+        "电兵",
+        "执政官"
+      ],
       "tier": 5,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "灵能"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "灵能"
+      ],
       "mechanic_hint": "提供强力灵能爆发与场强协同",
-      "template_path": "templates/cards/protoss_archon_t5.png"
+      "template_path": "templates/cards/protoss_archon_t5.png",
+      "pack": "核心"
     },
     {
       "id": "protoss_carrier_t6",
       "name_zh": "航空母舰",
       "name_en": "Carrier",
-      "aliases": ["航母"],
+      "aliases": [
+        "航母"
+      ],
       "tier": 6,
       "race": "Protoss",
-      "tags": ["舰队", "折跃", "拦截机"],
+      "tags": [
+        "舰队",
+        "折跃",
+        "拦截机"
+      ],
       "mechanic_hint": "黄金舰队六本核心大核",
-      "template_path": "templates/cards/protoss_carrier_t6.png"
+      "template_path": "templates/cards/protoss_carrier_t6.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_zergling_t1",
       "name_zh": "跳虫",
       "name_en": "Zergling",
-      "aliases": ["小狗", "狗"],
+      "aliases": [
+        "小狗",
+        "狗"
+      ],
       "tier": 1,
       "race": "Zerg",
-      "tags": ["虫群", "注卵", "前期打工"],
+      "tags": [
+        "虫群",
+        "注卵",
+        "前期打工"
+      ],
       "mechanic_hint": "一本虫族高频铺场基础单位",
-      "template_path": "templates/cards/zerg_zergling_t1.png"
+      "template_path": "templates/cards/zerg_zergling_t1.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_roach_t2",
       "name_zh": "蟑螂",
       "name_en": "Roach",
-      "aliases": ["小强"],
+      "aliases": [
+        "小强"
+      ],
       "tier": 2,
       "race": "Zerg",
-      "tags": ["虫群", "注卵", "前排"],
+      "tags": [
+        "虫群",
+        "注卵",
+        "前排"
+      ],
       "mechanic_hint": "二本高血量前排，适合做注卵翻倍载体",
-      "template_path": "templates/cards/zerg_roach_t2.png"
+      "template_path": "templates/cards/zerg_roach_t2.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_queen_t3",
       "name_zh": "注卵虫后",
       "name_en": "Brood Queen",
-      "aliases": ["虫后", "女王"],
+      "aliases": [
+        "虫后",
+        "女王"
+      ],
       "tier": 3,
       "race": "Zerg",
-      "tags": ["注卵", "孵化", "虫群"],
+      "tags": [
+        "注卵",
+        "孵化",
+        "虫群"
+      ],
       "mechanic_hint": "虫族注卵翻倍引擎，需注意左右两侧放置虫族单位",
-      "template_path": "templates/cards/zerg_queen_t3.png"
+      "template_path": "templates/cards/zerg_queen_t3.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_hydralisk_t3",
       "name_zh": "刺蛇",
       "name_en": "Hydralisk",
-      "aliases": ["口水"],
+      "aliases": [
+        "口水"
+      ],
       "tier": 3,
       "race": "Zerg",
-      "tags": ["虫群", "孵化", "远程"],
+      "tags": [
+        "虫群",
+        "孵化",
+        "远程"
+      ],
       "mechanic_hint": "三本虫族稳定后排输出，吃注卵数量暴增",
-      "template_path": "templates/cards/zerg_hydralisk_t3.png"
+      "template_path": "templates/cards/zerg_hydralisk_t3.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_mutalisk_t4",
       "name_zh": "异龙",
       "name_en": "Mutalisk",
-      "aliases": ["飞龙"],
+      "aliases": [
+        "飞龙"
+      ],
       "tier": 4,
       "race": "Zerg",
-      "tags": ["虫群", "孵化", "弹射"],
+      "tags": [
+        "虫群",
+        "孵化",
+        "弹射"
+      ],
       "mechanic_hint": "四本虫族空军收割核心",
-      "template_path": "templates/cards/zerg_mutalisk_t4.png"
+      "template_path": "templates/cards/zerg_mutalisk_t4.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_lurker_t5",
       "name_zh": "潜伏者",
       "name_en": "Lurker",
-      "aliases": ["地刺"],
+      "aliases": [
+        "地刺"
+      ],
       "tier": 5,
       "race": "Zerg",
-      "tags": ["虫群", "孵化", "AOE"],
+      "tags": [
+        "虫群",
+        "孵化",
+        "AOE"
+      ],
       "mechanic_hint": "五本虫族穿透地面群体杀伤",
-      "template_path": "templates/cards/zerg_lurker_t5.png"
+      "template_path": "templates/cards/zerg_lurker_t5.png",
+      "pack": "核心"
     },
     {
       "id": "zerg_ultralisk_t6",
       "name_zh": "雷兽",
       "name_en": "Ultralisk",
-      "aliases": ["大牛", "牛"],
+      "aliases": [
+        "大牛",
+        "牛"
+      ],
       "tier": 6,
       "race": "Zerg",
-      "tags": ["虫群", "孵化", "重装冲锋"],
+      "tags": [
+        "虫群",
+        "孵化",
+        "重装冲锋"
+      ],
       "mechanic_hint": "六本虫群终极重装前排",
-      "template_path": "templates/cards/zerg_ultralisk_t6.png"
+      "template_path": "templates/cards/zerg_ultralisk_t6.png",
+      "pack": "核心"
     },
     {
       "id": "neutral_amon_collector_t3",
       "name_zh": "埃蒙补给官",
       "name_en": "Amon Quartermaster",
-      "aliases": ["补给官", "中立理财"],
+      "aliases": [
+        "补给官",
+        "中立理财"
+      ],
       "tier": 3,
       "race": "Neutral",
-      "tags": ["经济", "泛用过渡"],
+      "tags": [
+        "经济",
+        "泛用过渡"
+      ],
       "mechanic_hint": "中立泛用经济补充卡，各流派皆可过渡",
-      "template_path": "templates/cards/neutral_amon_collector_t3.png"
+      "template_path": "templates/cards/neutral_amon_collector_t3.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_power_plant_t1",
       "name_zh": "发电站",
       "name_en": "Power Plant",
-      "aliases": ["使徒发电站", "水晶塔发电站"],
+      "aliases": [
+        "使徒发电站",
+        "水晶塔发电站"
+      ],
       "tier": 1,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "水晶塔", "虚空水晶塔"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "水晶塔",
+        "虚空水晶塔"
+      ],
       "mechanic_hint": "任意卡牌进场时，将场上随机2水晶塔变为虚空水晶塔",
-      "template_path": "templates/cards/tavern_protoss_power_plant_t1.png"
+      "template_path": "templates/cards/tavern_protoss_power_plant_t1.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_blade_of_aiur_t1",
       "name_zh": "艾尔之刃",
       "name_en": "Blade of Aiur",
-      "aliases": ["艾尔之刃"],
+      "aliases": [
+        "艾尔之刃"
+      ],
       "tier": 1,
       "race": "Protoss",
-      "tags": ["能量塔", "前期打工"],
+      "tags": [
+        "能量塔",
+        "前期打工"
+      ],
       "mechanic_hint": "神族一本优质前期过渡卡，提供水晶塔协同",
-      "template_path": "templates/cards/tavern_protoss_blade_of_aiur_t1.png"
+      "template_path": "templates/cards/tavern_protoss_blade_of_aiur_t1.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_golden_armada_t5",
       "name_zh": "黄金舰队",
       "name_en": "Golden Armada",
-      "aliases": ["黄金舰队"],
+      "aliases": [
+        "黄金舰队"
+      ],
       "tier": 5,
       "race": "Protoss",
-      "tags": ["舰队", "集结", "能量塔", "场强"],
+      "tags": [
+        "舰队",
+        "集结",
+        "能量塔",
+        "场强"
+      ],
       "mechanic_hint": "集结(5)/集结(7)分别获得侦察机与风暴战舰，吃满场强",
-      "template_path": "templates/cards/tavern_protoss_golden_armada_t5.png"
+      "template_path": "templates/cards/tavern_protoss_golden_armada_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_purify_all_t6",
       "name_zh": "净化一切",
       "name_en": "Purify All",
-      "aliases": ["净化一切"],
+      "aliases": [
+        "净化一切"
+      ],
       "tier": 6,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "集结", "AOE"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "集结",
+        "AOE"
+      ],
       "mechanic_hint": "集结与回合末按能量强度折跃巨像(精英)与水晶塔",
-      "template_path": "templates/cards/tavern_protoss_purify_all_t6.png"
+      "template_path": "templates/cards/tavern_protoss_purify_all_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_artanis_t6",
       "name_zh": "阿塔尼斯",
       "name_en": "Artanis Card",
-      "aliases": ["阿塔尼斯(卡)", "大主教"],
+      "aliases": [
+        "阿塔尼斯(卡)",
+        "大主教"
+      ],
       "tier": 6,
       "race": "Protoss",
-      "tags": ["能量塔", "集结", "虚空水晶塔"],
+      "tags": [
+        "能量塔",
+        "集结",
+        "虚空水晶塔"
+      ],
       "mechanic_hint": "回合结束获得旋风狂热者(精英)，使所有集结卡牌额外集结",
-      "template_path": "templates/cards/tavern_protoss_artanis_t6.png"
+      "template_path": "templates/cards/tavern_protoss_artanis_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_warfield_t6",
       "name_zh": "沃菲尔德",
       "name_en": "Warfield",
-      "aliases": ["沃菲尔德将军"],
+      "aliases": [
+        "沃菲尔德将军"
+      ],
       "tier": 6,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "帝盾卫兵"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "帝盾卫兵"
+      ],
       "mechanic_hint": "回合末将陆战队员(精英)变为帝盾卫兵，适合人族高本收官",
-      "template_path": "templates/cards/tavern_terran_warfield_t6.png"
+      "template_path": "templates/cards/tavern_terran_warfield_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_raiders_t6",
       "name_zh": "游骑兵",
       "name_en": "Raynor's Raiders",
-      "aliases": ["雷诺游骑兵"],
+      "aliases": [
+        "雷诺游骑兵"
+      ],
       "tier": 6,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "挂件"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "挂件"
+      ],
       "mechanic_hint": "任意卡牌挂件变更时获得雷诺(狙击手)，反应堆联动核心",
-      "template_path": "templates/cards/tavern_terran_raiders_t6.png"
+      "template_path": "templates/cards/tavern_terran_raiders_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_leviathan_t6",
       "name_zh": "利维坦",
       "name_en": "Leviathan",
-      "aliases": ["利维坦"],
+      "aliases": [
+        "利维坦"
+      ],
       "tier": 6,
       "race": "Zerg",
-      "tags": ["虫群", "孵化", "空军"],
+      "tags": [
+        "虫群",
+        "孵化",
+        "空军"
+      ],
       "mechanic_hint": "进场按虫族卡牌数获得腐化者，并向两侧虫族卡牌提供守卫",
-      "template_path": "templates/cards/tavern_zerg_leviathan_t6.png"
+      "template_path": "templates/cards/tavern_zerg_leviathan_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_neutral_death_grip_t6",
       "name_zh": "死亡之握",
       "name_en": "Death's Grip",
-      "aliases": ["死亡之握水晶"],
+      "aliases": [
+        "死亡之握水晶"
+      ],
       "tier": 6,
       "race": "Neutral",
-      "tags": ["泛用", "种族联动"],
+      "tags": [
+        "泛用",
+        "种族联动"
+      ],
       "mechanic_hint": "卡牌种族随首张进场牌变化，回合末获取商店同种族非英雄单位",
-      "template_path": "templates/cards/tavern_neutral_death_grip_t6.png"
+      "template_path": "templates/cards/tavern_neutral_death_grip_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_marine_company_t2",
       "name_zh": "步兵连队",
       "name_en": "Infantry Company",
-      "aliases": ["步兵连", "兵营连队"],
+      "aliases": [
+        "步兵连",
+        "兵营连队"
+      ],
       "tier": 2,
       "race": "Terran",
-      "tags": ["生化", "任务", "人族铺场"],
+      "tags": [
+        "生化",
+        "任务",
+        "人族铺场"
+      ],
       "mechanic_hint": "人族二本生化铺场核心，高效叠加沃菲尔德吸收与生化任务计数",
-      "template_path": "templates/cards/tavern_terran_marine_company_t2.png"
+      "template_path": "templates/cards/tavern_terran_marine_company_t2.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_mech_assault_t2",
       "name_zh": "机甲强袭",
       "name_en": "Mech Assault",
-      "aliases": ["机甲强袭"],
+      "aliases": [
+        "机甲强袭"
+      ],
       "tier": 2,
       "race": "Terran",
-      "tags": ["机械", "经济", "打工过渡"],
+      "tags": [
+        "机械",
+        "经济",
+        "打工过渡"
+      ],
       "mechanic_hint": "前期极强经济与过渡单位，常用于保血跳本与补足人口",
-      "template_path": "templates/cards/tavern_terran_mech_assault_t2.png"
+      "template_path": "templates/cards/tavern_terran_mech_assault_t2.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_academy_t3",
       "name_zh": "陆军学院",
       "name_en": "Military Academy",
-      "aliases": ["军事学院", "学院"],
+      "aliases": [
+        "军事学院",
+        "学院"
+      ],
       "tier": 3,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "经济"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "经济"
+      ],
       "mechanic_hint": "三本生化核心组件，提供陆战队员来源与挂件成长",
-      "template_path": "templates/cards/tavern_terran_academy_t3.png"
+      "template_path": "templates/cards/tavern_terran_academy_t3.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_tauren_t3",
       "name_zh": "牛头人",
       "name_en": "Tauren Marine",
-      "aliases": ["牛头人陆战队员", "牛头人枪兵"],
+      "aliases": [
+        "牛头人陆战队员",
+        "牛头人枪兵"
+      ],
       "tier": 3,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "高攻防"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "高攻防"
+      ],
       "mechanic_hint": "三本强势生化单位，配合反应堆与沃菲尔德快速成长",
-      "template_path": "templates/cards/tavern_terran_tauren_t3.png"
+      "template_path": "templates/cards/tavern_terran_tauren_t3.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_factory_t3",
       "name_zh": "军工厂",
       "name_en": "Factory",
-      "aliases": ["重工厂"],
+      "aliases": [
+        "重工厂"
+      ],
       "tier": 3,
       "race": "Terran",
-      "tags": ["机械", "科技实验室", "任务"],
+      "tags": [
+        "机械",
+        "科技实验室",
+        "任务"
+      ],
       "mechanic_hint": "人族机械化挂件与产兵任务推进器",
-      "template_path": "templates/cards/tavern_terran_factory_t3.png"
+      "template_path": "templates/cards/tavern_terran_factory_t3.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_liberator_t5",
       "name_zh": "解放者",
       "name_en": "Liberator",
-      "aliases": ["大和解放", "解放"],
+      "aliases": [
+        "大和解放",
+        "解放"
+      ],
       "tier": 5,
       "race": "Terran",
-      "tags": ["机械", "科技实验室", "任务", "防空对地"],
+      "tags": [
+        "机械",
+        "科技实验室",
+        "任务",
+        "防空对地"
+      ],
       "mechanic_hint": "五本人族核心输出，架起防卫圈后清场极快，大和解放流核心",
-      "template_path": "templates/cards/tavern_terran_liberator_t5.png"
+      "template_path": "templates/cards/tavern_terran_liberator_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_general_t5",
       "name_zh": "将军",
       "name_en": "General",
-      "aliases": ["帝国将军", "霍拉斯将军"],
+      "aliases": [
+        "帝国将军",
+        "霍拉斯将军"
+      ],
       "tier": 5,
       "race": "Terran",
-      "tags": ["任务", "生化", "机械", "Buff"],
+      "tags": [
+        "任务",
+        "生化",
+        "机械",
+        "Buff"
+      ],
       "mechanic_hint": "任务产兵流关键增益卡，为全队人族高星舰船与机甲提供成长",
-      "template_path": "templates/cards/tavern_terran_general_t5.png"
+      "template_path": "templates/cards/tavern_terran_general_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_stetmann_t5",
       "name_zh": "斯台特曼",
       "name_en": "Stetmann",
-      "aliases": ["埃贡·斯台特曼", "高科技实验室"],
+      "aliases": [
+        "埃贡·斯台特曼",
+        "高科技实验室"
+      ],
       "tier": 5,
       "race": "Terran",
-      "tags": ["挂件", "科技实验室", "机械"],
+      "tags": [
+        "挂件",
+        "科技实验室",
+        "机械"
+      ],
       "mechanic_hint": "提供高科技实验室与多挂件联动，大幅强化挂件流和机械化上限",
-      "template_path": "templates/cards/tavern_terran_stetmann_t5.png"
+      "template_path": "templates/cards/tavern_terran_stetmann_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_covert_ops_t6",
       "name_zh": "隐秘行动",
       "name_en": "Covert Ops",
-      "aliases": ["诺娃隐秘行动", "特工行动"],
+      "aliases": [
+        "诺娃隐秘行动",
+        "特工行动"
+      ],
       "tier": 6,
       "race": "Terran",
-      "tags": ["挂件", "反应堆", "科技实验室", "高射程"],
+      "tags": [
+        "挂件",
+        "反应堆",
+        "科技实验室",
+        "高射程"
+      ],
       "mechanic_hint": "每拥有2个挂件提升全队射程与伤害，多挂件人族终极核心",
-      "template_path": "templates/cards/tavern_terran_covert_ops_t6.png"
+      "template_path": "templates/cards/tavern_terran_covert_ops_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_warp_deploy_t3",
       "name_zh": "折跃部署",
       "name_en": "Warp Deployment",
-      "aliases": ["折跃部署"],
+      "aliases": [
+        "折跃部署"
+      ],
       "tier": 3,
       "race": "Protoss",
-      "tags": ["折跃", "能量塔", "产兵"],
+      "tags": [
+        "折跃",
+        "能量塔",
+        "产兵"
+      ],
       "mechanic_hint": "三本折跃体系发动机，稳定叠加折跃单位数量与质量",
-      "template_path": "templates/cards/tavern_protoss_warp_deploy_t3.png"
+      "template_path": "templates/cards/tavern_protoss_warp_deploy_t3.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_warp_assault_t4",
       "name_zh": "折跃攻势",
       "name_en": "Warp Offensive",
-      "aliases": ["折跃攻势"],
+      "aliases": [
+        "折跃攻势"
+      ],
       "tier": 4,
       "race": "Protoss",
-      "tags": ["折跃", "能量塔", "爆发"],
+      "tags": [
+        "折跃",
+        "能量塔",
+        "爆发"
+      ],
       "mechanic_hint": "四本折跃主输出卡，利用频繁折跃触发高额战力膨胀",
-      "template_path": "templates/cards/tavern_protoss_warp_assault_t4.png"
+      "template_path": "templates/cards/tavern_protoss_warp_assault_t4.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_purifier_squad_t4",
       "name_zh": "净化者小队",
       "name_en": "Purifier Squad",
-      "aliases": ["净化者", "净化小队"],
+      "aliases": [
+        "净化者",
+        "净化小队"
+      ],
       "tier": 4,
       "race": "Protoss",
-      "tags": ["能量塔", "场强", "前排"],
+      "tags": [
+        "能量塔",
+        "场强",
+        "前排"
+      ],
       "mechanic_hint": "四本神族扎实过牌与稳血前排，适配高场强集结与火巨像",
-      "template_path": "templates/cards/tavern_protoss_purifier_squad_t4.png"
+      "template_path": "templates/cards/tavern_protoss_purifier_squad_t4.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_mohandar_t5",
       "name_zh": "莫汉达尔",
       "name_en": "Mohandar",
-      "aliases": ["莫汉达尔"],
+      "aliases": [
+        "莫汉达尔"
+      ],
       "tier": 5,
       "race": "Protoss",
-      "tags": ["折跃", "舰队", "复制"],
+      "tags": [
+        "折跃",
+        "舰队",
+        "复制"
+      ],
       "mechanic_hint": "复制折跃获得的高星单位，黄金舰队与折跃流双体系万金油五本卡",
-      "template_path": "templates/cards/tavern_protoss_mohandar_t5.png"
+      "template_path": "templates/cards/tavern_protoss_mohandar_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_karax_t5",
       "name_zh": "凯拉克斯",
       "name_en": "Karax",
-      "aliases": ["技师", "相位技师"],
+      "aliases": [
+        "技师",
+        "相位技师"
+      ],
       "tier": 5,
       "race": "Protoss",
-      "tags": ["折跃", "能量塔", "场强"],
+      "tags": [
+        "折跃",
+        "能量塔",
+        "场强"
+      ],
       "mechanic_hint": "大幅加快折跃冷却与能量塔强化，提升神族机械/折跃质量",
-      "template_path": "templates/cards/tavern_protoss_karax_t5.png"
+      "template_path": "templates/cards/tavern_protoss_karax_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_fenix_t6",
       "name_zh": "菲尼克斯",
       "name_en": "Fenix Card",
-      "aliases": ["菲尼克斯(卡)", "塔兰达尔"],
+      "aliases": [
+        "菲尼克斯(卡)",
+        "塔兰达尔"
+      ],
       "tier": 6,
       "race": "Protoss",
-      "tags": ["集结", "能量塔", "十升级大核"],
+      "tags": [
+        "集结",
+        "能量塔",
+        "十升级大核"
+      ],
       "mechanic_hint": "可借右侧金色神族卡多个升级，达成十升级单卡极致上限",
-      "template_path": "templates/cards/tavern_protoss_fenix_t6.png"
+      "template_path": "templates/cards/tavern_protoss_fenix_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_primal_hydra_t3",
       "name_zh": "原始刺蛇",
       "name_en": "Primal Hydralisk",
-      "aliases": ["高阶刺蛇", "原始刺蛇"],
+      "aliases": [
+        "高阶刺蛇",
+        "原始刺蛇"
+      ],
       "tier": 3,
       "race": "Zerg",
-      "tags": ["进化", "孵化", "虫群"],
+      "tags": [
+        "进化",
+        "孵化",
+        "虫群"
+      ],
       "mechanic_hint": "可连续进化或触发多次战吼面板叠加，进化腔体系优质三本卡",
-      "template_path": "templates/cards/tavern_zerg_primal_hydra_t3.png"
+      "template_path": "templates/cards/tavern_zerg_primal_hydra_t3.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_evo_chamber_t4",
       "name_zh": "进化腔",
       "name_en": "Evolution Chamber",
-      "aliases": ["异虫进化腔"],
+      "aliases": [
+        "异虫进化腔"
+      ],
       "tier": 4,
       "race": "Zerg",
-      "tags": ["虫群", "进化", "属性成长"],
+      "tags": [
+        "虫群",
+        "进化",
+        "属性成长"
+      ],
       "mechanic_hint": "按虫族兵种数量全队叠攻防与人口，虫族中后期核心发动机",
-      "template_path": "templates/cards/tavern_zerg_evo_chamber_t4.png"
+      "template_path": "templates/cards/tavern_zerg_evo_chamber_t4.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_primal_tank_t4",
       "name_zh": "原始坦克",
       "name_en": "Primal Siege Tank",
-      "aliases": ["原始坦克", "异虫坦克"],
+      "aliases": [
+        "原始坦克",
+        "异虫坦克"
+      ],
       "tier": 4,
       "race": "Zerg",
-      "tags": ["进化", "虫群", "AOE"],
+      "tags": [
+        "进化",
+        "虫群",
+        "AOE"
+      ],
       "mechanic_hint": "进化腔多兵种面板流强力四本远程压制卡",
-      "template_path": "templates/cards/tavern_zerg_primal_tank_t4.png"
+      "template_path": "templates/cards/tavern_zerg_primal_tank_t4.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_infestation_pit_t5",
       "name_zh": "感染深渊",
       "name_en": "Infestation Pit",
-      "aliases": ["感染巢", "感染渊"],
+      "aliases": [
+        "感染巢",
+        "感染渊"
+      ],
       "tier": 5,
       "race": "Zerg",
-      "tags": ["虫群", "150人口", "孵化"],
+      "tags": [
+        "虫群",
+        "150人口",
+        "孵化"
+      ],
       "mechanic_hint": "快速膨胀虫群人口至150上限，扎加拉与利维坦流核心前提",
-      "template_path": "templates/cards/tavern_zerg_infestation_pit_t5.png"
+      "template_path": "templates/cards/tavern_zerg_infestation_pit_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_nydus_network_t5",
       "name_zh": "虫洞网络",
       "name_en": "Nydus Network",
-      "aliases": ["虫道网络", "坑道网"],
+      "aliases": [
+        "虫道网络",
+        "坑道网"
+      ],
       "tier": 5,
       "race": "Zerg",
-      "tags": ["虫群", "吞噬", "涂黑联动"],
+      "tags": [
+        "虫群",
+        "吞噬",
+        "涂黑联动"
+      ],
       "mechanic_hint": "吞噬出售或多余虫族单位转化高额属性与经济，虫族核心运转轴",
-      "template_path": "templates/cards/tavern_zerg_nydus_network_t5.png"
+      "template_path": "templates/cards/tavern_zerg_nydus_network_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_zagara_t6",
       "name_zh": "扎加拉",
       "name_en": "Zagara Card",
-      "aliases": ["扎加拉(卡)", "虫母扎加拉"],
+      "aliases": [
+        "扎加拉(卡)",
+        "虫母扎加拉"
+      ],
       "tier": 6,
       "race": "Zerg",
-      "tags": ["虫群", "150人口", "双倍升级", "大核"],
+      "tags": [
+        "虫群",
+        "150人口",
+        "双倍升级",
+        "大核"
+      ],
       "mechanic_hint": "吃满150人口与虫族全额双倍升级，单卡质变统治后期团战",
-      "template_path": "templates/cards/tavern_zerg_zagara_t6.png"
+      "template_path": "templates/cards/tavern_zerg_zagara_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_dark_invasion_t6",
       "name_zh": "黑暗侵袭",
       "name_en": "Dark Invasion",
-      "aliases": ["暗影侵袭", "黑暗入侵"],
+      "aliases": [
+        "暗影侵袭",
+        "黑暗入侵"
+      ],
       "tier": 6,
       "race": "Zerg",
-      "tags": ["涂黑", "改族", "虫群"],
+      "tags": [
+        "涂黑",
+        "改族",
+        "虫群"
+      ],
       "mechanic_hint": "将非虫族核心卡牌改造成虫族享满升级与吞噬加成，涂黑体系关键卡",
-      "template_path": "templates/cards/tavern_zerg_dark_invasion_t6.png"
+      "template_path": "templates/cards/tavern_zerg_dark_invasion_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_neutral_malash_t5",
       "name_zh": "马拉什",
       "name_en": "Ma'lash",
-      "aliases": ["大主教马拉什", "涂黑哥", "虚空投影"],
+      "aliases": [
+        "大主教马拉什",
+        "涂黑哥",
+        "虚空投影"
+      ],
       "tier": 5,
       "race": "Neutral",
-      "tags": ["涂黑", "跨种族", "中立核心"],
+      "tags": [
+        "涂黑",
+        "跨种族",
+        "中立核心"
+      ],
       "mechanic_hint": "通过虚空投影涂黑改造种族协同，开启万物归虫等跨种族顶级上限",
-      "template_path": "templates/cards/tavern_neutral_malash_t5.png"
+      "template_path": "templates/cards/tavern_neutral_malash_t5.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_neutral_odin_t6",
       "name_zh": "奥丁",
       "name_en": "Odin",
-      "aliases": ["奥丁机甲"],
+      "aliases": [
+        "奥丁机甲"
+      ],
       "tier": 6,
       "race": "Neutral",
-      "tags": ["重型", "中立大核", "AOE"],
+      "tags": [
+        "重型",
+        "中立大核",
+        "AOE"
+      ],
       "mechanic_hint": "高面板中立重装机甲，搭配死亡之握与中立经济体系压轴终结",
-      "template_path": "templates/cards/tavern_neutral_odin_t6.png"
+      "template_path": "templates/cards/tavern_neutral_odin_t6.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_treasure_raider_t2",
       "name_zh": "挖宝奇兵",
       "name_en": "Treasure Raider",
-      "aliases": ["挖宝奇兵"],
+      "aliases": [
+        "挖宝奇兵"
+      ],
       "tier": 2,
       "race": "Terran",
-      "tags": ["任务", "经济", "反应堆"],
+      "tags": [
+        "任务",
+        "经济",
+        "反应堆"
+      ],
       "mechanic_hint": "刷新5次完成任务后发现同酒馆等级卡牌，前期过渡配合反应堆极佳",
-      "template_path": "templates/cards/tavern_terran_treasure_raider_t2.png"
+      "template_path": "templates/cards/tavern_terran_treasure_raider_t2.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_terran_clone_center_t2",
       "name_zh": "复制中心",
       "name_en": "Cloning Center",
-      "aliases": ["复制中心"],
+      "aliases": [
+        "复制中心"
+      ],
       "tier": 2,
       "race": "Terran",
-      "tags": ["生化", "反应堆", "快速生产"],
+      "tags": [
+        "生化",
+        "反应堆",
+        "快速生产"
+      ],
       "mechanic_hint": "二本人族强力反应堆过渡牌，快速生产高星人族机械/生化单位",
-      "template_path": "templates/cards/tavern_terran_clone_center_t2.png"
+      "template_path": "templates/cards/tavern_terran_clone_center_t2.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_zerg_hatch_roach_t2",
       "name_zh": "孵化蟑螂",
       "name_en": "Hatch Roaches",
-      "aliases": ["孵化蟑螂"],
+      "aliases": [
+        "孵化蟑螂"
+      ],
       "tier": 2,
       "race": "Zerg",
-      "tags": ["虫群", "孵化"],
+      "tags": [
+        "虫群",
+        "孵化"
+      ],
       "mechanic_hint": "每回合结束时孵化蟑螂与破坏者，虫族二本稳血过渡卡",
-      "template_path": "templates/cards/tavern_zerg_hatch_roach_t2.png"
+      "template_path": "templates/cards/tavern_zerg_hatch_roach_t2.png",
+      "pack": "核心"
     },
     {
       "id": "tavern_protoss_dragoon_corps_t2",
       "name_zh": "龙骑兵团",
       "name_en": "Dragoon Corps",
-      "aliases": ["龙骑兵团"],
+      "aliases": [
+        "龙骑兵团"
+      ],
       "tier": 2,
       "race": "Protoss",
-      "tags": ["折跃", "能量塔"],
+      "tags": [
+        "折跃",
+        "能量塔"
+      ],
       "mechanic_hint": "每回合获得零件，出售时折跃海量龙骑士，神族折跃/场强优质二本牌",
-      "template_path": "templates/cards/tavern_protoss_dragoon_corps_t2.png"
+      "template_path": "templates/cards/tavern_protoss_dragoon_corps_t2.png",
+      "pack": "核心"
+    },
+    {
+      "id": "tavern_protoss_326c22b2_t1",
+      "name_zh": "折跃援军",
+      "name_en": "折跃援军",
+      "aliases": [],
+      "tier": 1,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 神族1星卡牌（参考战力 550） · 单位",
+      "template_path": "templates/cards/tavern_protoss_326c22b2_t1.png"
+    },
+    {
+      "id": "tavern_protoss_5f3b3f9c_t2",
+      "name_zh": "万叉奔腾",
+      "name_en": "万叉奔腾",
+      "aliases": [],
+      "tier": 2,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 神族2星卡牌（参考战力 500） · 单位",
+      "template_path": "templates/cards/tavern_protoss_5f3b3f9c_t2.png"
+    },
+    {
+      "id": "tavern_protoss_8fd2bb5b_t2",
+      "name_zh": "折跃信标",
+      "name_en": "折跃信标",
+      "aliases": [],
+      "tier": 2,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "建筑"
+      ],
+      "mechanic_hint": "核心卡池 · 神族2星卡牌（参考战力 950） · 建筑",
+      "template_path": "templates/cards/tavern_protoss_8fd2bb5b_t2.png"
+    },
+    {
+      "id": "tavern_protoss_6b6fc9fa_t3",
+      "name_zh": "重回战场",
+      "name_en": "重回战场",
+      "aliases": [],
+      "tier": 3,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "法术"
+      ],
+      "mechanic_hint": "核心卡池 · 神族3星卡牌（参考战力 1225） · 单位, 法术",
+      "template_path": "templates/cards/tavern_protoss_6b6fc9fa_t3.png"
+    },
+    {
+      "id": "tavern_protoss_e29a7f72_t3",
+      "name_zh": "暗影卫队",
+      "name_en": "暗影卫队",
+      "aliases": [],
+      "tier": 3,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 神族3星卡牌（参考战力 1250） · 单位",
+      "template_path": "templates/cards/tavern_protoss_e29a7f72_t3.png"
+    },
+    {
+      "id": "tavern_protoss_82bd3548_t4",
+      "name_zh": "势不可挡",
+      "name_en": "势不可挡",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "近战"
+      ],
+      "mechanic_hint": "核心卡池 · 神族4星卡牌（参考战力 1800） · 单位, 近战",
+      "template_path": "templates/cards/tavern_protoss_82bd3548_t4.png"
+    },
+    {
+      "id": "tavern_protoss_5c0d6729_t4",
+      "name_zh": "虚空舰队",
+      "name_en": "虚空舰队",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行"
+      ],
+      "mechanic_hint": "核心卡池 · 神族4星卡牌（参考战力 1600） · 单位, 飞行",
+      "template_path": "templates/cards/tavern_protoss_5c0d6729_t4.png"
+    },
+    {
+      "id": "tavern_protoss_3feb40fe_t4",
+      "name_zh": "净化者军团",
+      "name_en": "净化者军团",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 神族4星卡牌（参考战力 1400） · 单位",
+      "template_path": "templates/cards/tavern_protoss_3feb40fe_t4.png"
+    },
+    {
+      "id": "tavern_protoss_e41ca6b5_t5",
+      "name_zh": "黑暗教长",
+      "name_en": "黑暗教长",
+      "aliases": [],
+      "tier": 5,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "英雄",
+        "法术"
+      ],
+      "mechanic_hint": "核心卡池 · 神族5星卡牌（参考战力 2275） · 英雄, 法术",
+      "template_path": "templates/cards/tavern_protoss_e41ca6b5_t5.png"
+    },
+    {
+      "id": "tavern_protoss_e46bc37a_t6",
+      "name_zh": "阿尔达瑞斯",
+      "name_en": "阿尔达瑞斯",
+      "aliases": [],
+      "tier": 6,
+      "race": "Protoss",
+      "pack": "核心",
+      "tags": [
+        "英雄"
+      ],
+      "mechanic_hint": "核心卡池 · 神族6星卡牌（参考战力 1000） · 英雄",
+      "template_path": "templates/cards/tavern_protoss_e46bc37a_t6.png"
+    },
+    {
+      "id": "tavern_zerg_8f2fe322_t1",
+      "name_zh": "蟑螂小队",
+      "name_en": "蟑螂小队",
+      "aliases": [],
+      "tier": 1,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族1星卡牌（参考战力 365） · 单位",
+      "template_path": "templates/cards/tavern_zerg_8f2fe322_t1.png"
+    },
+    {
+      "id": "tavern_zerg_e8dcc0e4_t1",
+      "name_zh": "虫群先锋",
+      "name_en": "虫群先锋",
+      "aliases": [],
+      "tier": 1,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族1星卡牌（参考战力 395） · 单位",
+      "template_path": "templates/cards/tavern_zerg_e8dcc0e4_t1.png"
+    },
+    {
+      "id": "tavern_zerg_9d3fdbd5_t2",
+      "name_zh": "屠猎者",
+      "name_en": "屠猎者",
+      "aliases": [],
+      "tier": 2,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族2星卡牌（参考战力 800） · 单位",
+      "template_path": "templates/cards/tavern_zerg_9d3fdbd5_t2.png"
+    },
+    {
+      "id": "tavern_zerg_05d87308_t2",
+      "name_zh": "埋地刺蛇",
+      "name_en": "埋地刺蛇",
+      "aliases": [],
+      "tier": 2,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族2星卡牌（参考战力 900） · 单位",
+      "template_path": "templates/cards/tavern_zerg_05d87308_t2.png"
+    },
+    {
+      "id": "tavern_zerg_2854140c_t2",
+      "name_zh": "难民营地",
+      "name_en": "难民营地",
+      "aliases": [],
+      "tier": 2,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "建筑"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族2星卡牌（参考战力 550） · 建筑",
+      "template_path": "templates/cards/tavern_zerg_2854140c_t2.png"
+    },
+    {
+      "id": "tavern_zerg_28d5c906_t3",
+      "name_zh": "凶残巨兽",
+      "name_en": "凶残巨兽",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "近战"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族3星卡牌（参考战力 500） · 单位, 近战",
+      "template_path": "templates/cards/tavern_zerg_28d5c906_t3.png"
+    },
+    {
+      "id": "tavern_zerg_3c2412ac_t3",
+      "name_zh": "爆虫滚滚",
+      "name_en": "爆虫滚滚",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族3星卡牌（参考战力 1625） · 单位",
+      "template_path": "templates/cards/tavern_zerg_3c2412ac_t3.png"
+    },
+    {
+      "id": "tavern_zerg_40b27ac4_t3",
+      "name_zh": "机械感染",
+      "name_en": "机械感染",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族3星卡牌（参考战力 800） · 单位",
+      "template_path": "templates/cards/tavern_zerg_40b27ac4_t3.png"
+    },
+    {
+      "id": "tavern_zerg_b1e9fc31_t4",
+      "name_zh": "孵化所",
+      "name_en": "孵化所",
+      "aliases": [],
+      "tier": 4,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "建筑"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族4星卡牌（参考战力 1500） · 建筑",
+      "template_path": "templates/cards/tavern_zerg_b1e9fc31_t4.png"
+    },
+    {
+      "id": "tavern_zerg_c01afa10_t4",
+      "name_zh": "弱肉强食",
+      "name_en": "弱肉强食",
+      "aliases": [],
+      "tier": 4,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族4星卡牌（参考战力 1225） · 单位",
+      "template_path": "templates/cards/tavern_zerg_c01afa10_t4.png"
+    },
+    {
+      "id": "tavern_zerg_462cb758_t4",
+      "name_zh": "遮天蔽日",
+      "name_en": "遮天蔽日",
+      "aliases": [],
+      "tier": 4,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族4星卡牌（参考战力 1248） · 单位, 飞行",
+      "template_path": "templates/cards/tavern_zerg_462cb758_t4.png"
+    },
+    {
+      "id": "tavern_zerg_9433672c_t4",
+      "name_zh": "地底伏击",
+      "name_en": "地底伏击",
+      "aliases": [],
+      "tier": 4,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族4星卡牌（参考战力 600） · 单位",
+      "template_path": "templates/cards/tavern_zerg_9433672c_t4.png"
+    },
+    {
+      "id": "tavern_zerg_c8b50936_t5",
+      "name_zh": "虫群大军",
+      "name_en": "虫群大军",
+      "aliases": [],
+      "tier": 5,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族5星卡牌（参考战力 2200） · 单位",
+      "template_path": "templates/cards/tavern_zerg_c8b50936_t5.png"
+    },
+    {
+      "id": "tavern_zerg_dc8c1aa7_t5",
+      "name_zh": "终极进化",
+      "name_en": "终极进化",
+      "aliases": [],
+      "tier": 5,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族5星卡牌（参考战力 2000） · 单位",
+      "template_path": "templates/cards/tavern_zerg_dc8c1aa7_t5.png"
+    },
+    {
+      "id": "tavern_zerg_0ed94569_t5",
+      "name_zh": "空中管制",
+      "name_en": "空中管制",
+      "aliases": [],
+      "tier": 5,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族5星卡牌（参考战力 1600） · 单位, 飞行",
+      "template_path": "templates/cards/tavern_zerg_0ed94569_t5.png"
+    },
+    {
+      "id": "tavern_zerg_b7181995_t5",
+      "name_zh": "腐化大龙",
+      "name_en": "腐化大龙",
+      "aliases": [],
+      "tier": 5,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族5星卡牌（参考战力 2000） · 单位, 飞行",
+      "template_path": "templates/cards/tavern_zerg_b7181995_t5.png"
+    },
+    {
+      "id": "tavern_zerg_dc21ba04_t6",
+      "name_zh": "斯托科夫",
+      "name_en": "斯托科夫",
+      "aliases": [],
+      "tier": 6,
+      "race": "Zerg",
+      "pack": "核心",
+      "tags": [
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 虫族6星卡牌（参考战力 500） · 刷牌",
+      "template_path": "templates/cards/tavern_zerg_dc21ba04_t6.png"
+    },
+    {
+      "id": "tavern_terran_bf48d773_t1",
+      "name_zh": "死神火车",
+      "name_en": "死神火车",
+      "aliases": [],
+      "tier": 1,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族任务流"
+      ],
+      "mechanic_hint": "核心卡池 · 人族1星卡牌（参考战力 500） · 人族任务流",
+      "template_path": "templates/cards/tavern_terran_bf48d773_t1.png"
+    },
+    {
+      "id": "tavern_terran_23b24dcb_t1",
+      "name_zh": "好兄弟",
+      "name_en": "好兄弟",
+      "aliases": [],
+      "tier": 1,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族生化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族1星卡牌（参考战力 300） · 人族生化",
+      "template_path": "templates/cards/tavern_terran_23b24dcb_t1.png"
+    },
+    {
+      "id": "tavern_terran_4e0b0b45_t2",
+      "name_zh": "恶火小队",
+      "name_en": "恶火小队",
+      "aliases": [],
+      "tier": 2,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族生化",
+        "人族机械化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族2星卡牌（参考战力 600） · 人族生化, 人族机械化",
+      "template_path": "templates/cards/tavern_terran_4e0b0b45_t2.png"
+    },
+    {
+      "id": "tavern_terran_a7a8f84d_t2",
+      "name_zh": "征兵令",
+      "name_en": "征兵令",
+      "aliases": [],
+      "tier": 2,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族生化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族2星卡牌（参考战力 650） · 人族生化",
+      "template_path": "templates/cards/tavern_terran_a7a8f84d_t2.png"
+    },
+    {
+      "id": "tavern_terran_64d01c80_t2",
+      "name_zh": "实验室安保",
+      "name_en": "实验室安保",
+      "aliases": [],
+      "tier": 2,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族生化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族2星卡牌（参考战力 675） · 人族生化",
+      "template_path": "templates/cards/tavern_terran_64d01c80_t2.png"
+    },
+    {
+      "id": "tavern_terran_96c5cd51_t3",
+      "name_zh": "科考小队",
+      "name_en": "科考小队",
+      "aliases": [],
+      "tier": 3,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族任务流"
+      ],
+      "mechanic_hint": "核心卡池 · 人族3星卡牌（参考战力 1300） · 人族任务流",
+      "template_path": "templates/cards/tavern_terran_96c5cd51_t3.png"
+    },
+    {
+      "id": "tavern_terran_31ea45f0_t3",
+      "name_zh": "飙车流",
+      "name_en": "飙车流",
+      "aliases": [],
+      "tier": 3,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族任务流",
+        "人族机械化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族3星卡牌（参考战力 1500） · 人族任务流, 人族机械化",
+      "template_path": "templates/cards/tavern_terran_31ea45f0_t3.png"
+    },
+    {
+      "id": "tavern_terran_b8b58979_t3",
+      "name_zh": "地雷禁区",
+      "name_en": "地雷禁区",
+      "aliases": [],
+      "tier": 3,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 人族3星卡牌（参考战力 300） · 刷牌",
+      "template_path": "templates/cards/tavern_terran_b8b58979_t3.png"
+    },
+    {
+      "id": "tavern_terran_95e7fa00_t4",
+      "name_zh": "护航中队",
+      "name_en": "护航中队",
+      "aliases": [],
+      "tier": 4,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 人族4星卡牌（参考战力 760） · 刷牌",
+      "template_path": "templates/cards/tavern_terran_95e7fa00_t4.png"
+    },
+    {
+      "id": "tavern_terran_f2ad132d_t4",
+      "name_zh": "步坦协同",
+      "name_en": "步坦协同",
+      "aliases": [],
+      "tier": 4,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [],
+      "mechanic_hint": "核心卡池 · 人族4星卡牌（参考战力 950）",
+      "template_path": "templates/cards/tavern_terran_f2ad132d_t4.png"
+    },
+    {
+      "id": "tavern_terran_cb6b5fde_t4",
+      "name_zh": "空军学院",
+      "name_en": "空军学院",
+      "aliases": [],
+      "tier": 4,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族任务流核心",
+        "人族机械化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族4星卡牌（参考战力 825） · 人族任务流核心, 人族机械化",
+      "template_path": "templates/cards/tavern_terran_cb6b5fde_t4.png"
+    },
+    {
+      "id": "tavern_terran_529b8f7f_t5",
+      "name_zh": "钢铁洪流",
+      "name_en": "钢铁洪流",
+      "aliases": [],
+      "tier": 5,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族机械化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族5星卡牌（参考战力 2100） · 人族机械化",
+      "template_path": "templates/cards/tavern_terran_529b8f7f_t5.png"
+    },
+    {
+      "id": "tavern_terran_d880f0d7_t5",
+      "name_zh": "外籍军团",
+      "name_en": "外籍军团",
+      "aliases": [],
+      "tier": 5,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族生化"
+      ],
+      "mechanic_hint": "核心卡池 · 人族5星卡牌（参考战力 1650） · 人族生化",
+      "template_path": "templates/cards/tavern_terran_d880f0d7_t5.png"
+    },
+    {
+      "id": "tavern_terran_ea9daee1_t6",
+      "name_zh": "帝国舰队",
+      "name_en": "帝国舰队",
+      "aliases": [],
+      "tier": 6,
+      "race": "Terran",
+      "pack": "核心",
+      "tags": [
+        "人族任务流核心",
+        "人族机械化",
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 人族6星卡牌（参考战力 2800） · 人族任务流核心, 人族机械化, 刷牌",
+      "template_path": "templates/cards/tavern_terran_ea9daee1_t6.png"
+    },
+    {
+      "id": "tavern_neutral_b1fccf4e_t1",
+      "name_zh": "拾荒猎人",
+      "name_en": "拾荒猎人",
+      "aliases": [],
+      "tier": 1,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立1星卡牌（参考战力 225） · 单位",
+      "template_path": "templates/cards/tavern_neutral_b1fccf4e_t1.png"
+    },
+    {
+      "id": "tavern_neutral_6253052a_t1",
+      "name_zh": "原始蟑螂",
+      "name_en": "原始蟑螂",
+      "aliases": [],
+      "tier": 1,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立1星卡牌（参考战力 400） · 单位",
+      "template_path": "templates/cards/tavern_neutral_6253052a_t1.png"
+    },
+    {
+      "id": "tavern_neutral_8420a73e_t1",
+      "name_zh": "不死队",
+      "name_en": "不死队",
+      "aliases": [],
+      "tier": 1,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立1星卡牌（参考战力 400） · 单位",
+      "template_path": "templates/cards/tavern_neutral_8420a73e_t1.png"
+    },
+    {
+      "id": "tavern_neutral_e04cc8fc_t2",
+      "name_zh": "小捞油水",
+      "name_en": "小捞油水",
+      "aliases": [],
+      "tier": 2,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立2星卡牌（参考战力 800） · 单位",
+      "template_path": "templates/cards/tavern_neutral_e04cc8fc_t2.png"
+    },
+    {
+      "id": "tavern_neutral_b2af09f6_t3",
+      "name_zh": "回归起源",
+      "name_en": "回归起源",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "法术"
+      ],
+      "mechanic_hint": "核心卡池 · 中立3星卡牌（参考战力 1800） · 单位, 法术",
+      "template_path": "templates/cards/tavern_neutral_b2af09f6_t3.png"
+    },
+    {
+      "id": "tavern_neutral_44bda558_t3",
+      "name_zh": "鲜血猎手",
+      "name_en": "鲜血猎手",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立3星卡牌（参考战力 950） · 单位",
+      "template_path": "templates/cards/tavern_neutral_44bda558_t3.png"
+    },
+    {
+      "id": "tavern_neutral_1a4a5aab_t3",
+      "name_zh": "暴掠龙",
+      "name_en": "暴掠龙",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行"
+      ],
+      "mechanic_hint": "核心卡池 · 中立3星卡牌（参考战力 700） · 单位, 飞行",
+      "template_path": "templates/cards/tavern_neutral_1a4a5aab_t3.png"
+    },
+    {
+      "id": "tavern_neutral_34d69cb6_t3",
+      "name_zh": "原始异龙",
+      "name_en": "原始异龙",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行",
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 中立3星卡牌（参考战力 1000） · 单位, 飞行, 刷牌",
+      "template_path": "templates/cards/tavern_neutral_34d69cb6_t3.png"
+    },
+    {
+      "id": "tavern_neutral_2f39285e_t3",
+      "name_zh": "虚空大军",
+      "name_en": "虚空大军",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立3星卡牌（参考战力 950） · 单位",
+      "template_path": "templates/cards/tavern_neutral_2f39285e_t3.png"
+    },
+    {
+      "id": "tavern_neutral_07d96367_t4",
+      "name_zh": "原始雷兽",
+      "name_en": "原始雷兽",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "法术"
+      ],
+      "mechanic_hint": "核心卡池 · 中立4星卡牌（参考战力 1875） · 单位, 法术",
+      "template_path": "templates/cards/tavern_neutral_07d96367_t4.png"
+    },
+    {
+      "id": "tavern_neutral_a952815b_t4",
+      "name_zh": "湮灭",
+      "name_en": "湮灭",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立4星卡牌（参考战力 1800） · 单位",
+      "template_path": "templates/cards/tavern_neutral_a952815b_t4.png"
+    },
+    {
+      "id": "tavern_neutral_49d9d451_t4",
+      "name_zh": "毁灭者",
+      "name_en": "毁灭者",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 中立4星卡牌（参考战力 1600） · 单位, 刷牌",
+      "template_path": "templates/cards/tavern_neutral_49d9d451_t4.png"
+    },
+    {
+      "id": "tavern_neutral_be29bcaf_t4",
+      "name_zh": "适者生存",
+      "name_en": "适者生存",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "法术"
+      ],
+      "mechanic_hint": "核心卡池 · 中立4星卡牌（参考战力 1000） · 单位, 法术",
+      "template_path": "templates/cards/tavern_neutral_be29bcaf_t4.png"
+    },
+    {
+      "id": "tavern_neutral_7da11137_t4",
+      "name_zh": "原始点火虫",
+      "name_en": "原始点火虫",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位"
+      ],
+      "mechanic_hint": "核心卡池 · 中立4星卡牌（参考战力 1200） · 单位",
+      "template_path": "templates/cards/tavern_neutral_7da11137_t4.png"
+    },
+    {
+      "id": "tavern_neutral_8b794bea_t5",
+      "name_zh": "灵魂巧匠",
+      "name_en": "灵魂巧匠",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "英雄"
+      ],
+      "mechanic_hint": "核心卡池 · 中立5星卡牌（参考战力 1000） · 英雄",
+      "template_path": "templates/cards/tavern_neutral_8b794bea_t5.png"
+    },
+    {
+      "id": "tavern_neutral_0e1265db_t5",
+      "name_zh": "阿拉纳克",
+      "name_en": "阿拉纳克",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "英雄"
+      ],
+      "mechanic_hint": "核心卡池 · 中立5星卡牌（参考战力 1500） · 英雄",
+      "template_path": "templates/cards/tavern_neutral_0e1265db_t5.png"
+    },
+    {
+      "id": "tavern_neutral_3c0fb06c_t5",
+      "name_zh": "黑暗预兆",
+      "name_en": "黑暗预兆",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "英雄",
+        "法术"
+      ],
+      "mechanic_hint": "核心卡池 · 中立5星卡牌（参考战力 1500） · 英雄, 法术",
+      "template_path": "templates/cards/tavern_neutral_3c0fb06c_t5.png"
+    },
+    {
+      "id": "tavern_neutral_a8f033c7_t5",
+      "name_zh": "德哈卡",
+      "name_en": "德哈卡",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "英雄",
+        "近战",
+        "刷牌"
+      ],
+      "mechanic_hint": "核心卡池 · 中立5星卡牌（参考战力 1650） · 英雄, 近战, 刷牌",
+      "template_path": "templates/cards/tavern_neutral_a8f033c7_t5.png"
+    },
+    {
+      "id": "tavern_neutral_a06840fd_t6",
+      "name_zh": "凯瑞甘",
+      "name_en": "凯瑞甘",
+      "aliases": [],
+      "tier": 6,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "英雄"
+      ],
+      "mechanic_hint": "核心卡池 · 中立6星卡牌（参考战力 50） · 英雄",
+      "template_path": "templates/cards/tavern_neutral_a06840fd_t6.png"
+    },
+    {
+      "id": "tavern_neutral_0c151bcc_t6",
+      "name_zh": "死亡舰队",
+      "name_en": "死亡舰队",
+      "aliases": [],
+      "tier": 6,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "单位",
+        "飞行"
+      ],
+      "mechanic_hint": "核心卡池 · 中立6星卡牌（参考战力 1000） · 单位, 飞行",
+      "template_path": "templates/cards/tavern_neutral_0c151bcc_t6.png"
+    },
+    {
+      "id": "tavern_neutral_0d9a5aca_t6",
+      "name_zh": "虚空构造体",
+      "name_en": "虚空构造体",
+      "aliases": [],
+      "tier": 6,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [
+        "英雄"
+      ],
+      "mechanic_hint": "核心卡池 · 中立6星卡牌（参考战力 3000） · 英雄",
+      "template_path": "templates/cards/tavern_neutral_0d9a5aca_t6.png"
+    },
+    {
+      "id": "tavern_neutral_ff67fa62_t6",
+      "name_zh": "随机应变",
+      "name_en": "随机应变",
+      "aliases": [],
+      "tier": 6,
+      "race": "Neutral",
+      "pack": "核心",
+      "tags": [],
+      "mechanic_hint": "核心卡池 · 中立6星卡牌（参考战力 3000）",
+      "template_path": "templates/cards/tavern_neutral_ff67fa62_t6.png"
+    },
+    {
+      "id": "tavern_protoss_e7b84d0e_t2",
+      "name_zh": "英雄叉",
+      "name_en": "英雄叉",
+      "aliases": [],
+      "tier": 2,
+      "race": "Protoss",
+      "pack": "军备竞赛",
+      "tags": [
+        "单位",
+        "军备竞赛"
+      ],
+      "mechanic_hint": "军备竞赛卡池 · 神族2星卡牌（参考战力 800） · 单位, 军备竞赛",
+      "template_path": "templates/cards/tavern_protoss_e7b84d0e_t2.png"
+    },
+    {
+      "id": "tavern_terran_4dd9e81e_t4",
+      "name_zh": "帝国精锐",
+      "name_en": "帝国精锐",
+      "aliases": [],
+      "tier": 4,
+      "race": "Terran",
+      "pack": "军备竞赛",
+      "tags": [
+        "单位",
+        "军备竞赛"
+      ],
+      "mechanic_hint": "军备竞赛卡池 · 人族4星卡牌（参考战力 1300） · 单位, 军备竞赛",
+      "template_path": "templates/cards/tavern_terran_4dd9e81e_t4.png"
+    },
+    {
+      "id": "tavern_zerg_2bc9537b_t3",
+      "name_zh": "清理裂缝",
+      "name_en": "清理裂缝",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "作战计划",
+      "tags": [
+        "单位",
+        "作战计划"
+      ],
+      "mechanic_hint": "作战计划卡池 · 虫族3星卡牌（参考战力 200） · 单位, 作战计划",
+      "template_path": "templates/cards/tavern_zerg_2bc9537b_t3.png"
+    },
+    {
+      "id": "tavern_neutral_b5aeeeb9_t4",
+      "name_zh": "不洁传教",
+      "name_en": "不洁传教",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "作战计划",
+      "tags": [
+        "单位",
+        "作战计划"
+      ],
+      "mechanic_hint": "作战计划卡池 · 中立4星卡牌（参考战力 1150） · 单位, 作战计划",
+      "template_path": "templates/cards/tavern_neutral_b5aeeeb9_t4.png"
+    },
+    {
+      "id": "tavern_protoss_098bd128_t5",
+      "name_zh": "无拘狂热",
+      "name_en": "无拘狂热",
+      "aliases": [],
+      "tier": 5,
+      "race": "Protoss",
+      "pack": "作战计划",
+      "tags": [
+        "单位",
+        "作战计划"
+      ],
+      "mechanic_hint": "作战计划卡池 · 神族5星卡牌（参考战力 2150） · 单位, 作战计划",
+      "template_path": "templates/cards/tavern_protoss_098bd128_t5.png"
+    },
+    {
+      "id": "tavern_terran_ad7c6467_t6",
+      "name_zh": "聚铁成兵",
+      "name_en": "聚铁成兵",
+      "aliases": [],
+      "tier": 6,
+      "race": "Terran",
+      "pack": "作战计划",
+      "tags": [
+        "单位",
+        "作战计划"
+      ],
+      "mechanic_hint": "作战计划卡池 · 人族6星卡牌（参考战力 2600） · 单位, 作战计划",
+      "template_path": "templates/cards/tavern_terran_ad7c6467_t6.png"
+    },
+    {
+      "id": "tavern_neutral_e4f57768_t5",
+      "name_zh": "遗迹守卫",
+      "name_en": "遗迹守卫",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "卷土重来",
+      "tags": [
+        "单位",
+        "卷土重来"
+      ],
+      "mechanic_hint": "卷土重来卡池 · 中立5星卡牌（参考战力 1200） · 单位, 卷土重来",
+      "template_path": "templates/cards/tavern_neutral_e4f57768_t5.png"
+    },
+    {
+      "id": "tavern_neutral_70aa6176_t5",
+      "name_zh": "天霸",
+      "name_en": "天霸",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "卷土重来",
+      "tags": [
+        "单位",
+        "卷土重来"
+      ],
+      "mechanic_hint": "卷土重来卡池 · 中立5星卡牌（参考战力 1200） · 单位, 卷土重来",
+      "template_path": "templates/cards/tavern_neutral_70aa6176_t5.png"
+    },
+    {
+      "id": "tavern_neutral_ea2b848a_t5",
+      "name_zh": "纳鲁德",
+      "name_en": "纳鲁德",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "卷土重来",
+      "tags": [
+        "单位",
+        "卷土重来"
+      ],
+      "mechanic_hint": "卷土重来卡池 · 中立5星卡牌（参考战力 500） · 单位, 卷土重来",
+      "template_path": "templates/cards/tavern_neutral_ea2b848a_t5.png"
+    },
+    {
+      "id": "tavern_neutral_8cf9a7c4_t5",
+      "name_zh": "凯雷斯",
+      "name_en": "凯雷斯",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "卷土重来",
+      "tags": [
+        "单位",
+        "卷土重来"
+      ],
+      "mechanic_hint": "卷土重来卡池 · 中立5星卡牌（参考战力 1500） · 单位, 卷土重来",
+      "template_path": "templates/cards/tavern_neutral_8cf9a7c4_t5.png"
+    },
+    {
+      "id": "tavern_terran_f1f7ee94_t3",
+      "name_zh": "荣誉勋章",
+      "name_en": "荣誉勋章",
+      "aliases": [],
+      "tier": 3,
+      "race": "Terran",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 人族3星卡牌（参考战力 750） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_terran_f1f7ee94_t3.png"
+    },
+    {
+      "id": "tavern_terran_12b6d22a_t3",
+      "name_zh": "孤军奋战",
+      "name_en": "孤军奋战",
+      "aliases": [],
+      "tier": 3,
+      "race": "Terran",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 人族3星卡牌（参考战力 1150） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_terran_12b6d22a_t3.png"
+    },
+    {
+      "id": "tavern_zerg_693b6420_t3",
+      "name_zh": "恶性瘟疫",
+      "name_en": "恶性瘟疫",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 虫族3星卡牌（参考战力 1400） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_zerg_693b6420_t3.png"
+    },
+    {
+      "id": "tavern_zerg_314455ee_t3",
+      "name_zh": "雷兽窟",
+      "name_en": "雷兽窟",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 虫族3星卡牌（参考战力 1440） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_zerg_314455ee_t3.png"
+    },
+    {
+      "id": "tavern_protoss_2613c208_t3",
+      "name_zh": "白衣渡江",
+      "name_en": "白衣渡江",
+      "aliases": [],
+      "tier": 3,
+      "race": "Protoss",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 神族3星卡牌（参考战力 1750） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_protoss_2613c208_t3.png"
+    },
+    {
+      "id": "tavern_protoss_6eeb4d4d_t4",
+      "name_zh": "晋升仪式",
+      "name_en": "晋升仪式",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 神族4星卡牌（参考战力 1650） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_protoss_6eeb4d4d_t4.png"
+    },
+    {
+      "id": "tavern_neutral_b2526102_t4",
+      "name_zh": "战时经济",
+      "name_en": "战时经济",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 中立4星卡牌（参考战力 1000） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_neutral_b2526102_t4.png"
+    },
+    {
+      "id": "tavern_neutral_5759dcd8_t4",
+      "name_zh": "虚空援军",
+      "name_en": "虚空援军",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "时不我待",
+      "tags": [
+        "单位",
+        "时不我待"
+      ],
+      "mechanic_hint": "时不我待卡池 · 中立4星卡牌（参考战力 1950） · 单位, 时不我待",
+      "template_path": "templates/cards/tavern_neutral_5759dcd8_t4.png"
+    },
+    {
+      "id": "tavern_zerg_38f334ec_t2",
+      "name_zh": "无尽虫群",
+      "name_en": "无尽虫群",
+      "aliases": [],
+      "tier": 2,
+      "race": "Zerg",
+      "pack": "重装上阵",
+      "tags": [
+        "单位",
+        "重装上阵"
+      ],
+      "mechanic_hint": "重装上阵卡池 · 虫族2星卡牌（参考战力 350） · 单位, 重装上阵",
+      "template_path": "templates/cards/tavern_zerg_38f334ec_t2.png"
+    },
+    {
+      "id": "tavern_protoss_d9931151_t4",
+      "name_zh": "人格上传",
+      "name_en": "人格上传",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "重装上阵",
+      "tags": [
+        "单位",
+        "重装上阵"
+      ],
+      "mechanic_hint": "重装上阵卡池 · 神族4星卡牌（参考战力 1000） · 单位, 重装上阵",
+      "template_path": "templates/cards/tavern_protoss_d9931151_t4.png"
+    },
+    {
+      "id": "tavern_neutral_9e792f37_t5",
+      "name_zh": "风暴英雄",
+      "name_en": "风暴英雄",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "重装上阵",
+      "tags": [
+        "单位",
+        "重装上阵"
+      ],
+      "mechanic_hint": "重装上阵卡池 · 中立5星卡牌（参考战力 0） · 单位, 重装上阵",
+      "template_path": "templates/cards/tavern_neutral_9e792f37_t5.png"
+    },
+    {
+      "id": "tavern_terran_beaac604_t6",
+      "name_zh": "灵能发射器",
+      "name_en": "灵能发射器",
+      "aliases": [],
+      "tier": 6,
+      "race": "Terran",
+      "pack": "穷兵黩武",
+      "tags": [
+        "单位",
+        "穷兵黩武"
+      ],
+      "mechanic_hint": "穷兵黩武卡池 · 人族6星卡牌（参考战力 1000） · 单位, 穷兵黩武",
+      "template_path": "templates/cards/tavern_terran_beaac604_t6.png"
+    },
+    {
+      "id": "tavern_zerg_a7ef06fb_t6",
+      "name_zh": "放弃智力",
+      "name_en": "放弃智力",
+      "aliases": [],
+      "tier": 6,
+      "race": "Zerg",
+      "pack": "穷兵黩武",
+      "tags": [
+        "单位",
+        "穷兵黩武"
+      ],
+      "mechanic_hint": "穷兵黩武卡池 · 虫族6星卡牌（参考战力 6000） · 单位, 穷兵黩武",
+      "template_path": "templates/cards/tavern_zerg_a7ef06fb_t6.png"
+    },
+    {
+      "id": "tavern_protoss_07de403c_t6",
+      "name_zh": "英灵殿",
+      "name_en": "英灵殿",
+      "aliases": [],
+      "tier": 6,
+      "race": "Protoss",
+      "pack": "穷兵黩武",
+      "tags": [
+        "单位",
+        "穷兵黩武"
+      ],
+      "mechanic_hint": "穷兵黩武卡池 · 神族6星卡牌（参考战力 1200） · 单位, 穷兵黩武",
+      "template_path": "templates/cards/tavern_protoss_07de403c_t6.png"
+    },
+    {
+      "id": "tavern_neutral_ebbab696_t6",
+      "name_zh": "杀心骤起",
+      "name_en": "杀心骤起",
+      "aliases": [],
+      "tier": 6,
+      "race": "Neutral",
+      "pack": "穷兵黩武",
+      "tags": [
+        "单位",
+        "穷兵黩武"
+      ],
+      "mechanic_hint": "穷兵黩武卡池 · 中立6星卡牌（参考战力 2800） · 单位, 穷兵黩武",
+      "template_path": "templates/cards/tavern_neutral_ebbab696_t6.png"
+    },
+    {
+      "id": "tavern_protoss_9b18f550_t1",
+      "name_zh": "贪得无厌",
+      "name_en": "贪得无厌",
+      "aliases": [],
+      "tier": 1,
+      "race": "Protoss",
+      "pack": "一念之差",
+      "tags": [
+        "单位",
+        "一念之差"
+      ],
+      "mechanic_hint": "一念之差卡池 · 神族1星卡牌（参考战力 0） · 单位, 一念之差",
+      "template_path": "templates/cards/tavern_protoss_9b18f550_t1.png"
+    },
+    {
+      "id": "tavern_zerg_875d507c_t3",
+      "name_zh": "思而不学",
+      "name_en": "思而不学",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "一念之差",
+      "tags": [
+        "单位",
+        "一念之差"
+      ],
+      "mechanic_hint": "一念之差卡池 · 虫族3星卡牌（参考战力 1060） · 单位, 一念之差",
+      "template_path": "templates/cards/tavern_zerg_875d507c_t3.png"
+    },
+    {
+      "id": "tavern_protoss_d6a1b293_t4",
+      "name_zh": "目中无人",
+      "name_en": "目中无人",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "一念之差",
+      "tags": [
+        "单位",
+        "一念之差"
+      ],
+      "mechanic_hint": "一念之差卡池 · 神族4星卡牌（参考战力 1300） · 单位, 一念之差",
+      "template_path": "templates/cards/tavern_protoss_d6a1b293_t4.png"
+    },
+    {
+      "id": "tavern_zerg_af5d9b7e_t5",
+      "name_zh": "优柔寡断",
+      "name_en": "优柔寡断",
+      "aliases": [],
+      "tier": 5,
+      "race": "Zerg",
+      "pack": "一念之差",
+      "tags": [
+        "单位",
+        "一念之差"
+      ],
+      "mechanic_hint": "一念之差卡池 · 虫族5星卡牌（参考战力 1600） · 单位, 一念之差",
+      "template_path": "templates/cards/tavern_zerg_af5d9b7e_t5.png"
+    },
+    {
+      "id": "tavern_terran_1dbe4899_t6",
+      "name_zh": "坚守信念",
+      "name_en": "坚守信念",
+      "aliases": [],
+      "tier": 6,
+      "race": "Terran",
+      "pack": "一念之差",
+      "tags": [
+        "单位",
+        "一念之差"
+      ],
+      "mechanic_hint": "一念之差卡池 · 人族6星卡牌（参考战力 3100） · 单位, 一念之差",
+      "template_path": "templates/cards/tavern_terran_1dbe4899_t6.png"
+    },
+    {
+      "id": "tavern_neutral_9b14816d_t1",
+      "name_zh": "先遣队",
+      "name_en": "先遣队",
+      "aliases": [],
+      "tier": 1,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立1星卡牌（参考战力 500） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_9b14816d_t1.png"
+    },
+    {
+      "id": "tavern_neutral_305f7856_t2",
+      "name_zh": "考察队",
+      "name_en": "考察队",
+      "aliases": [],
+      "tier": 2,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立2星卡牌（参考战力 850） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_305f7856_t2.png"
+    },
+    {
+      "id": "tavern_neutral_ed0afc38_t3",
+      "name_zh": "模拟虫巢",
+      "name_en": "模拟虫巢",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立3星卡牌（参考战力 1375） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_ed0afc38_t3.png"
+    },
+    {
+      "id": "tavern_neutral_069a1567_t3",
+      "name_zh": "前哨基地",
+      "name_en": "前哨基地",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立3星卡牌（参考战力 1750） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_069a1567_t3.png"
+    },
+    {
+      "id": "tavern_neutral_40920b0d_t4",
+      "name_zh": "补给站",
+      "name_en": "补给站",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立4星卡牌（参考战力 1750） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_40920b0d_t4.png"
+    },
+    {
+      "id": "tavern_neutral_73e69919_t4",
+      "name_zh": "B计划",
+      "name_en": "B计划",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立4星卡牌（参考战力 1325） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_73e69919_t4.png"
+    },
+    {
+      "id": "tavern_neutral_b4e14d2f_t4",
+      "name_zh": "工程湾",
+      "name_en": "工程湾",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立4星卡牌（参考战力 1200） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_b4e14d2f_t4.png"
+    },
+    {
+      "id": "tavern_neutral_4648db0b_t5",
+      "name_zh": "孤注一掷",
+      "name_en": "孤注一掷",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立5星卡牌（参考战力 2300） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_4648db0b_t5.png"
+    },
+    {
+      "id": "tavern_neutral_de49b605_t5",
+      "name_zh": "主力舰队",
+      "name_en": "主力舰队",
+      "aliases": [],
+      "tier": 5,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立5星卡牌（参考战力 2440） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_de49b605_t5.png"
+    },
+    {
+      "id": "tavern_neutral_d4ca3ea5_t6",
+      "name_zh": "重整旗鼓",
+      "name_en": "重整旗鼓",
+      "aliases": [],
+      "tier": 6,
+      "race": "Neutral",
+      "pack": "母巢之战",
+      "tags": [
+        "母巢之战"
+      ],
+      "mechanic_hint": "母巢之战卡池 · 中立6星卡牌（参考战力 2250） · 母巢之战",
+      "template_path": "templates/cards/tavern_neutral_d4ca3ea5_t6.png"
+    },
+    {
+      "id": "tavern_zerg_24c20d94_t3",
+      "name_zh": "望梅止渴",
+      "name_en": "望梅止渴",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "身经百战",
+      "tags": [
+        "身经百战"
+      ],
+      "mechanic_hint": "身经百战卡池 · 虫族3星卡牌（参考战力 0） · 身经百战",
+      "template_path": "templates/cards/tavern_zerg_24c20d94_t3.png"
+    },
+    {
+      "id": "tavern_neutral_54cef7cf_t4",
+      "name_zh": "以逸待劳",
+      "name_en": "以逸待劳",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "身经百战",
+      "tags": [
+        "身经百战"
+      ],
+      "mechanic_hint": "身经百战卡池 · 中立4星卡牌（参考战力 800） · 身经百战",
+      "template_path": "templates/cards/tavern_neutral_54cef7cf_t4.png"
+    },
+    {
+      "id": "tavern_terran_3789e2cc_t5",
+      "name_zh": "御驾亲征",
+      "name_en": "御驾亲征",
+      "aliases": [],
+      "tier": 5,
+      "race": "Terran",
+      "pack": "身经百战",
+      "tags": [
+        "身经百战"
+      ],
+      "mechanic_hint": "身经百战卡池 · 人族5星卡牌（参考战力 3820） · 身经百战",
+      "template_path": "templates/cards/tavern_terran_3789e2cc_t5.png"
+    },
+    {
+      "id": "tavern_protoss_12f2c54e_t6",
+      "name_zh": "一鼓作气",
+      "name_en": "一鼓作气",
+      "aliases": [],
+      "tier": 6,
+      "race": "Protoss",
+      "pack": "身经百战",
+      "tags": [
+        "身经百战"
+      ],
+      "mechanic_hint": "身经百战卡池 · 神族6星卡牌（参考战力 2000） · 身经百战",
+      "template_path": "templates/cards/tavern_protoss_12f2c54e_t6.png"
+    },
+    {
+      "id": "tavern_zerg_98e67939_t1",
+      "name_zh": "狗狗币",
+      "name_en": "狗狗币",
+      "aliases": [],
+      "tier": 1,
+      "race": "Zerg",
+      "pack": "比特狂潮",
+      "tags": [
+        "比特狂潮"
+      ],
+      "mechanic_hint": "比特狂潮卡池 · 虫族1星卡牌（参考战力 225） · 比特狂潮",
+      "template_path": "templates/cards/tavern_zerg_98e67939_t1.png"
+    },
+    {
+      "id": "tavern_neutral_7f501874_t2",
+      "name_zh": "中性对冲",
+      "name_en": "中性对冲",
+      "aliases": [],
+      "tier": 2,
+      "race": "Neutral",
+      "pack": "比特狂潮",
+      "tags": [
+        "比特狂潮"
+      ],
+      "mechanic_hint": "比特狂潮卡池 · 中立2星卡牌（参考战力 750） · 比特狂潮",
+      "template_path": "templates/cards/tavern_neutral_7f501874_t2.png"
+    },
+    {
+      "id": "tavern_terran_cb6c7454_t3",
+      "name_zh": "智能合约",
+      "name_en": "智能合约",
+      "aliases": [],
+      "tier": 3,
+      "race": "Terran",
+      "pack": "比特狂潮",
+      "tags": [
+        "比特狂潮"
+      ],
+      "mechanic_hint": "比特狂潮卡池 · 人族3星卡牌（参考战力 900） · 比特狂潮",
+      "template_path": "templates/cards/tavern_terran_cb6c7454_t3.png"
+    },
+    {
+      "id": "tavern_protoss_1fc3eefb_t4",
+      "name_zh": "先锋概念",
+      "name_en": "先锋概念",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "比特狂潮",
+      "tags": [
+        "比特狂潮"
+      ],
+      "mechanic_hint": "比特狂潮卡池 · 神族4星卡牌（参考战力 950） · 比特狂潮",
+      "template_path": "templates/cards/tavern_protoss_1fc3eefb_t4.png"
+    },
+    {
+      "id": "tavern_protoss_ffbeffe7_t1",
+      "name_zh": "圣杯",
+      "name_en": "圣杯",
+      "aliases": [],
+      "tier": 1,
+      "race": "Protoss",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 神族1星卡牌（参考战力 700） · 中世纪集市",
+      "template_path": "templates/cards/tavern_protoss_ffbeffe7_t1.png"
+    },
+    {
+      "id": "tavern_terran_538168be_t2",
+      "name_zh": "海盗商人",
+      "name_en": "海盗商人",
+      "aliases": [],
+      "tier": 2,
+      "race": "Terran",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 人族2星卡牌（参考战力 900） · 中世纪集市",
+      "template_path": "templates/cards/tavern_terran_538168be_t2.png"
+    },
+    {
+      "id": "tavern_zerg_f328690a_t3",
+      "name_zh": "怯薛歹",
+      "name_en": "怯薛歹",
+      "aliases": [],
+      "tier": 3,
+      "race": "Zerg",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 虫族3星卡牌（参考战力 1250） · 中世纪集市",
+      "template_path": "templates/cards/tavern_zerg_f328690a_t3.png"
+    },
+    {
+      "id": "tavern_neutral_26282fbd_t3",
+      "name_zh": "征召弩手",
+      "name_en": "征召弩手",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 中立3星卡牌（参考战力 1400） · 中世纪集市",
+      "template_path": "templates/cards/tavern_neutral_26282fbd_t3.png"
+    },
+    {
+      "id": "tavern_neutral_d325ee7f_t4",
+      "name_zh": "香料贸易",
+      "name_en": "香料贸易",
+      "aliases": [],
+      "tier": 4,
+      "race": "Neutral",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 中立4星卡牌（参考战力 1600） · 中世纪集市",
+      "template_path": "templates/cards/tavern_neutral_d325ee7f_t4.png"
+    },
+    {
+      "id": "tavern_terran_b78fd776_t5",
+      "name_zh": "巨兽驯养",
+      "name_en": "巨兽驯养",
+      "aliases": [],
+      "tier": 5,
+      "race": "Terran",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 人族5星卡牌（参考战力 1150） · 中世纪集市",
+      "template_path": "templates/cards/tavern_terran_b78fd776_t5.png"
+    },
+    {
+      "id": "tavern_protoss_9dc1caf2_t6",
+      "name_zh": "神圣壁垒",
+      "name_en": "神圣壁垒",
+      "aliases": [],
+      "tier": 6,
+      "race": "Protoss",
+      "pack": "中世纪集市",
+      "tags": [
+        "中世纪集市"
+      ],
+      "mechanic_hint": "中世纪集市卡池 · 神族6星卡牌（参考战力 1200） · 中世纪集市",
+      "template_path": "templates/cards/tavern_protoss_9dc1caf2_t6.png"
+    },
+    {
+      "id": "tavern_terran_f40b6b24_t2",
+      "name_zh": "及时支援",
+      "name_en": "及时支援",
+      "aliases": [],
+      "tier": 2,
+      "race": "Terran",
+      "pack": "嘉年庆典",
+      "tags": [
+        "嘉年庆典"
+      ],
+      "mechanic_hint": "嘉年庆典卡池 · 人族2星卡牌（参考战力 300） · 嘉年庆典",
+      "template_path": "templates/cards/tavern_terran_f40b6b24_t2.png"
+    },
+    {
+      "id": "tavern_neutral_e1a7247a_t3",
+      "name_zh": "暗色血裔",
+      "name_en": "暗色血裔",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "嘉年庆典",
+      "tags": [
+        "嘉年庆典"
+      ],
+      "mechanic_hint": "嘉年庆典卡池 · 中立3星卡牌（参考战力 500） · 嘉年庆典",
+      "template_path": "templates/cards/tavern_neutral_e1a7247a_t3.png"
+    },
+    {
+      "id": "tavern_protoss_bbf43d36_t4",
+      "name_zh": "重置与决定",
+      "name_en": "重置与决定",
+      "aliases": [],
+      "tier": 4,
+      "race": "Protoss",
+      "pack": "嘉年庆典",
+      "tags": [
+        "嘉年庆典"
+      ],
+      "mechanic_hint": "嘉年庆典卡池 · 神族4星卡牌（参考战力 2450） · 嘉年庆典",
+      "template_path": "templates/cards/tavern_protoss_bbf43d36_t4.png"
+    },
+    {
+      "id": "tavern_zerg_0cc56139_t6",
+      "name_zh": "问了没啊",
+      "name_en": "问了没啊",
+      "aliases": [],
+      "tier": 6,
+      "race": "Zerg",
+      "pack": "嘉年庆典",
+      "tags": [
+        "嘉年庆典"
+      ],
+      "mechanic_hint": "嘉年庆典卡池 · 虫族6星卡牌（参考战力 1600） · 嘉年庆典",
+      "template_path": "templates/cards/tavern_zerg_0cc56139_t6.png"
+    },
+    {
+      "id": "tavern_protoss_e8fe1cad_t1",
+      "name_zh": "共同富裕",
+      "name_en": "共同富裕",
+      "aliases": [],
+      "tier": 1,
+      "race": "Protoss",
+      "pack": "同卵双狗",
+      "tags": [
+        "同卵双狗"
+      ],
+      "mechanic_hint": "同卵双狗卡池 · 神族1星卡牌（参考战力 450） · 同卵双狗",
+      "template_path": "templates/cards/tavern_protoss_e8fe1cad_t1.png"
+    },
+    {
+      "id": "tavern_neutral_9c848fc5_t3",
+      "name_zh": "走私星港",
+      "name_en": "走私星港",
+      "aliases": [],
+      "tier": 3,
+      "race": "Neutral",
+      "pack": "同卵双狗",
+      "tags": [
+        "同卵双狗"
+      ],
+      "mechanic_hint": "同卵双狗卡池 · 中立3星卡牌（参考战力 650） · 同卵双狗",
+      "template_path": "templates/cards/tavern_neutral_9c848fc5_t3.png"
+    },
+    {
+      "id": "tavern_terran_b5b42c13_t4",
+      "name_zh": "研发中心",
+      "name_en": "研发中心",
+      "aliases": [],
+      "tier": 4,
+      "race": "Terran",
+      "pack": "同卵双狗",
+      "tags": [
+        "同卵双狗"
+      ],
+      "mechanic_hint": "同卵双狗卡池 · 人族4星卡牌（参考战力 1350） · 同卵双狗",
+      "template_path": "templates/cards/tavern_terran_b5b42c13_t4.png"
+    },
+    {
+      "id": "tavern_terran_6fdfe112_t5",
+      "name_zh": "国际纵队",
+      "name_en": "国际纵队",
+      "aliases": [],
+      "tier": 5,
+      "race": "Terran",
+      "pack": "同卵双狗",
+      "tags": [
+        "同卵双狗"
+      ],
+      "mechanic_hint": "同卵双狗卡池 · 人族5星卡牌（参考战力 1550） · 同卵双狗",
+      "template_path": "templates/cards/tavern_terran_6fdfe112_t5.png"
+    },
+    {
+      "id": "tavern_zerg_6323610c_t5",
+      "name_zh": "神经寄生",
+      "name_en": "神经寄生",
+      "aliases": [],
+      "tier": 5,
+      "race": "Zerg",
+      "pack": "同卵双狗",
+      "tags": [
+        "同卵双狗"
+      ],
+      "mechanic_hint": "同卵双狗卡池 · 虫族5星卡牌（参考战力 800） · 同卵双狗",
+      "template_path": "templates/cards/tavern_zerg_6323610c_t5.png"
+    },
+    {
+      "id": "tavern_protoss_33b1b483_t6",
+      "name_zh": "净化协议",
+      "name_en": "净化协议",
+      "aliases": [],
+      "tier": 6,
+      "race": "Protoss",
+      "pack": "同卵双狗",
+      "tags": [
+        "同卵双狗"
+      ],
+      "mechanic_hint": "同卵双狗卡池 · 神族6星卡牌（参考战力 2000） · 同卵双狗",
+      "template_path": "templates/cards/tavern_protoss_33b1b483_t6.png"
     }
   ]
 }

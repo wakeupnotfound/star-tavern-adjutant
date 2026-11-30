@@ -50,6 +50,7 @@ from src.overlay.widgets import _ui_font
 from src.overlay.win32_overlay import GlobalHotkeyManager
 from src.vision.models import VisionFrameResult
 from src.vision.pipeline import VisionPipeline
+from src.vision.unknown_card_recorder import UnknownCardRecorder
 
 
 def _resolve_icon_path() -> Optional[Path]:
@@ -73,6 +74,7 @@ class _VisionWorker(QThread):
     """Background capture + vision + recommendation worker so GUI thread stays zero-lag."""
 
     frameProcessed = Signal(object, object, object)  # (WindowGeometry, Optional[OverlayState], Optional[VisionFrameResult])
+    unknownCardsDiscovered = Signal(list)
 
     def __init__(
         self,
@@ -85,6 +87,7 @@ class _VisionWorker(QThread):
         engine: GameAdvisorEngine,
         choice_advisor: ChoiceAdvisor,
         state_lock: threading.Lock,
+        unknown_recorder: Optional[UnknownCardRecorder] = None,
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(parent)
@@ -97,6 +100,7 @@ class _VisionWorker(QThread):
         self.engine = engine
         self.choice_advisor = choice_advisor
         self._state_lock = state_lock
+        self.unknown_recorder = unknown_recorder
         self._stop_event = threading.Event()
         self._wake_event = threading.Event()
         self._rescan_event = threading.Event()
@@ -141,6 +145,17 @@ class _VisionWorker(QThread):
                 update={"snapshot": vis.snapshot.model_copy(update={"opponents": opp_snaps})}
             )
 
+        if self.unknown_recorder is not None:
+            newly_found = self.unknown_recorder.record_from_vision_result(
+                raw_vis,
+                self.engine.repo,
+            )
+            if newly_found:
+                self.unknownCardsDiscovered.emit(newly_found)
+            unknown_count = self.unknown_recorder.pending_count()
+        else:
+            unknown_count = 0
+
         raw_state = self.engine.evaluate(
             vis.snapshot,
             top_k=6,
@@ -155,6 +170,7 @@ class _VisionWorker(QThread):
             opponent_tracker=self.opponent_tracker,
             sc2_status=api_status,
             preferred_race=self.lineup_tracker.preferred_race,
+            unknown_cards_count=unknown_count,
         )
         return vis, enriched
 
@@ -250,6 +266,7 @@ class AssistantRuntime(QObject):
         tracker: Optional[WindowTrackerBase] = None,
         capturer: Optional[ScreenCapturerBase] = None,
         enable_hotkeys: Optional[bool] = None,
+        unknown_recorder: Optional[UnknownCardRecorder] = None,
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(parent)
@@ -267,6 +284,7 @@ class AssistantRuntime(QObject):
         self.opponent_tracker = OpponentIntelTracker(self.repo)
         self.engine = GameAdvisorEngine(self.repo)
         self.choice_advisor = ChoiceAdvisor(self.repo)
+        self.unknown_recorder = unknown_recorder or UnknownCardRecorder()
         self.overlay = OverlayWindow()
         self._state_lock = threading.Lock()
         self._worker: Optional[_VisionWorker] = None
@@ -350,6 +368,31 @@ class AssistantRuntime(QObject):
         if self._worker is not None:
             self._worker.reevaluate_last()
 
+    def _on_unknown_cards_discovered(self, names: list) -> None:
+        joined = "、".join(str(x) for x in names if x)
+        if joined:
+            self.logMessage.emit(f"自动收录未识别新卡：{joined}（已暂存至 unknown_cards.json）")
+
+    def merge_unknown_cards(self, min_seen: int = 1) -> int:
+        catalog_path = self.repo.data_dir / "cards" / "cards_cn.json"
+        with self._state_lock:
+            merged = self.unknown_recorder.merge_into_catalog(
+                catalog_path=catalog_path,
+                min_seen=min_seen,
+            )
+            if merged > 0:
+                total = self.repo.reload_cards()
+                self.pipeline.ocr.clear_cache()
+            else:
+                total = len(self.repo.cards_by_id)
+        if merged > 0:
+            self.logMessage.emit(f"已合并 {merged} 张对局新卡到卡池（当前共 {total} 张）")
+            if self._worker is not None:
+                self._worker.reevaluate_last()
+        else:
+            self.logMessage.emit(f"暂无待合并的新卡记录（{self.unknown_recorder.path.name}）")
+        return merged
+
     def start(self) -> bool:
         if self._running:
             return True
@@ -377,8 +420,10 @@ class AssistantRuntime(QObject):
             engine=self.engine,
             choice_advisor=self.choice_advisor,
             state_lock=self._state_lock,
+            unknown_recorder=self.unknown_recorder,
         )
         worker.frameProcessed.connect(self._on_worker_frame, Qt.QueuedConnection)
+        worker.unknownCardsDiscovered.connect(self._on_unknown_cards_discovered, Qt.QueuedConnection)
         self._worker = worker
         worker.start()
 
@@ -759,11 +804,17 @@ class LauncherWindow(QMainWindow):
         self.diag_btn.setCursor(Qt.PointingHandCursor)
         self.diag_btn.clicked.connect(lambda: self.runtime.export_diagnostic_snapshot())
 
+        self.merge_unknown_btn = QPushButton("＋  合并对局新卡（unknown_cards.json → 卡池）")
+        self.merge_unknown_btn.setObjectName("BentoBtn")
+        self.merge_unknown_btn.setCursor(Qt.PointingHandCursor)
+        self.merge_unknown_btn.clicked.connect(lambda: self.runtime.merge_unknown_cards())
+
         grid.addWidget(self.toggle_vis_btn, 0, 0)
         grid.addWidget(self.toggle_int_btn, 0, 1)
         grid.addWidget(self.rescan_btn, 1, 0)
         grid.addWidget(self.replay_btn, 1, 1)
         grid.addWidget(self.diag_btn, 2, 0, 1, 2)
+        grid.addWidget(self.merge_unknown_btn, 3, 0, 1, 2)
         root.addWidget(actions_card)
 
         # Terminal-style Live Log Card

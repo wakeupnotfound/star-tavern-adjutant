@@ -42,6 +42,7 @@ def _enrich_overlay_state(
     opponent_tracker: Optional[OpponentIntelTracker] = None,
     sc2_status: Optional[SC2ClientStatus] = None,
     preferred_race: Optional[Race] = None,
+    unknown_cards_count: int = 0,
 ) -> OverlayState:
     highlight_rects = VisionPipeline.build_highlight_rects(vision_result)
     badges_summary: List[str] = []
@@ -73,6 +74,7 @@ def _enrich_overlay_state(
             "detected_badges_summary": badges_summary,
             "current_lineup_summary": lineup_summary or state.current_lineup_summary,
             "preferred_race": preferred_race,
+            "unknown_cards_count": unknown_cards_count,
             "upgrade_cost": vision_result.hud.upgrade_cost,
             "sc2_api_connected": bool(sc2_status.reachable) if sc2_status else (
                 opponent_tracker.api_connected if opponent_tracker else state.sc2_api_connected

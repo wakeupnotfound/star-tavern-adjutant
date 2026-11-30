@@ -49,6 +49,7 @@ class Card(BaseModel):
     aliases: List[str] = Field(default_factory=list)
     tier: int = Field(ge=1, le=6)
     race: Race
+    pack: str = "核心"
     pool_count: Optional[int] = Field(default=None, ge=1)
     tags: List[str] = Field(default_factory=list)
     mechanic_hint: str = ""
@@ -282,6 +283,7 @@ class OverlayState(BaseModel):
     upgrade_advice: str = ""
     recommended_buy_items: List[str] = Field(default_factory=list)
     preferred_race: Optional[Race] = None
+    unknown_cards_count: int = 0
     sc2_api_connected: bool = False
     alive_players_count: int = 0
     scouting_opponent_id: Optional[str] = None
