@@ -198,10 +198,19 @@ class VisionPipeline:
             rects.append(PixelRect(x=rx, y=ry, width=max(1, rw), height=max(1, rh)))
         return rects
 
-    def process_frame(self, frame: np.ndarray) -> VisionFrameResult:
+    def process_frame(
+        self,
+        frame: np.ndarray,
+        capture_self_context: bool = True,
+    ) -> VisionFrameResult:
         t0 = time.perf_counter()
         phase = self.phase_detector.detect(frame)
-        hud = self.hud_reader.read_hud(frame, phase, enable_ocr=self.enable_ocr)
+        hud = self.hud_reader.read_hud(
+            frame,
+            phase,
+            enable_ocr=self.enable_ocr,
+            capture_self_context=capture_self_context,
+        )
 
         shop_badges: List[DetectedBadge] = []
         board_badges: List[DetectedBadge] = []

@@ -28,6 +28,37 @@ class HudReader:
     ) -> None:
         self.roi_bundle = roi_bundle
         self.ocr = ocr
+        self._self_portrait_crop: Optional[np.ndarray] = None
+        self._last_prep_self_power: int = 0
+        self._combat_self_side: Optional[str] = None
+
+    def reset_match_context(self) -> None:
+        """Clear cached portrait, prep combat power, and round combat side on match reset."""
+        self._self_portrait_crop = None
+        self._last_prep_self_power = 0
+        self._combat_self_side = None
+
+    @staticmethod
+    def _portrait_similarity(a: np.ndarray, b: np.ndarray) -> float:
+        """Compare inner portrait center (ignores circular vs square border frames)."""
+        if a is None or b is None or a.size == 0 or b.size == 0:
+            return -1.0
+
+        def _inner_center(img: np.ndarray) -> np.ndarray:
+            h, w = img.shape[:2]
+            y0, y1 = int(h * 0.20), max(int(h * 0.20) + 1, int(h * 0.80))
+            x0, x1 = int(w * 0.20), max(int(w * 0.20) + 1, int(w * 0.80))
+            return cv2.resize(img[y0:y1, x0:x1], (48, 48))
+
+        ia = _inner_center(a)
+        ib = _inner_center(b)
+        ncc = float(cv2.matchTemplate(ia, ib, cv2.TM_CCOEFF_NORMED)[0, 0])
+        ha = cv2.calcHist([cv2.cvtColor(ia, cv2.COLOR_BGR2HSV)], [0, 1], None, [18, 16], [0, 180, 0, 256])
+        hb = cv2.calcHist([cv2.cvtColor(ib, cv2.COLOR_BGR2HSV)], [0, 1], None, [18, 16], [0, 180, 0, 256])
+        cv2.normalize(ha, ha)
+        cv2.normalize(hb, hb)
+        hist_corr = float(cv2.compareHist(ha, hb, cv2.HISTCMP_CORREL))
+        return 0.7 * hist_corr + 0.3 * ncc
 
     def read_tavern_tier_from_pips(self, frame: np.ndarray) -> int:
         if frame is None or frame.size == 0:
@@ -85,6 +116,7 @@ class HudReader:
         frame: np.ndarray,
         phase: GamePhase,
         enable_ocr: bool = True,
+        capture_self_context: bool = True,
     ) -> HudReadout:
         if frame is None or frame.size == 0:
             return HudReadout()
@@ -92,6 +124,9 @@ class HudReader:
         h, w = frame.shape[:2]
         profile = select_roi_profile(self.roi_bundle, w, h)
         use_ocr = bool(enable_ocr and self.ocr is not None and self.ocr.available)
+
+        if phase in {GamePhase.HERO_SELECT, GamePhase.GAME_OVER}:
+            self.reset_match_context()
 
         if phase == GamePhase.HERO_SELECT:
             hero_name: Optional[str] = None
@@ -108,21 +143,56 @@ class HudReader:
             return HudReadout(hero_name=hero_name, timer_text=timer_text)
 
         if phase == GamePhase.COMBAT:
-            self_pwr = 0
-            opp_pwr = 0
+            left_pwr = 0
+            right_pwr = 0
             if use_ocr and self.ocr is not None:
                 self_crop = self._crop_field(frame, profile, "combat_self_power")
                 if self_crop is not None:
                     text, _ = self.ocr.read_single_line_raw(self_crop)
                     val = self.ocr.parse_int(text)
                     if val is not None:
-                        self_pwr = val
+                        left_pwr = val
                 opp_crop = self._crop_field(frame, profile, "combat_opp_power")
                 if opp_crop is not None:
                     text, _ = self.ocr.read_single_line_raw(opp_crop)
                     val = self.ocr.parse_int(text)
                     if val is not None:
-                        opp_pwr = val
+                        right_pwr = val
+
+            self_side = "left"
+            resolved = False
+            if self._self_portrait_crop is not None:
+                left_p = self._crop_field(frame, profile, "combat_left_portrait")
+                right_p = self._crop_field(frame, profile, "combat_right_portrait")
+                if left_p is not None and right_p is not None and left_p.size > 0 and right_p.size > 0:
+                    sim_left = self._portrait_similarity(self._self_portrait_crop, left_p)
+                    sim_right = self._portrait_similarity(self._self_portrait_crop, right_p)
+                    if abs(sim_left - sim_right) >= 0.10:
+                        self_side = "left" if sim_left > sim_right else "right"
+                        self._combat_self_side = self_side
+                        resolved = True
+
+            if not resolved and self._combat_self_side is not None:
+                self_side = self._combat_self_side
+                resolved = True
+
+            if (
+                not resolved
+                and self._last_prep_self_power > 0
+                and left_pwr > 0
+                and right_pwr > 0
+                and left_pwr != right_pwr
+            ):
+                diff_left = abs(left_pwr - self._last_prep_self_power)
+                diff_right = abs(right_pwr - self._last_prep_self_power)
+                self_side = "left" if diff_left <= diff_right else "right"
+                self._combat_self_side = self_side
+
+            if self_side == "right":
+                self_pwr, opp_pwr = right_pwr, left_pwr
+            else:
+                self_pwr, opp_pwr = left_pwr, right_pwr
+
             return HudReadout(
                 combat_power=self_pwr,
                 combat_self_power=self_pwr,
@@ -131,6 +201,15 @@ class HudReader:
 
         if phase != GamePhase.TAVERN_PREP:
             return HudReadout()
+
+        self._combat_self_side = None
+        if capture_self_context:
+            hp_crop = self._crop_field(frame, profile, "hero_portrait")
+            if hp_crop is not None and hp_crop.size > 0:
+                ph, pw = hp_crop.shape[:2]
+                y0, y1 = int(round(ph * 0.14)), max(1, int(round(ph * 0.82)))
+                x0, x1 = int(round(pw * 0.12)), max(1, int(round(pw * 0.80)))
+                self._self_portrait_crop = hp_crop[y0:y1, x0:x1].copy()
 
         tavern_tier = self.read_tavern_tier_from_pips(frame)
         upgrade_cost: Optional[int] = 0 if tavern_tier >= 6 else None
@@ -171,6 +250,8 @@ class HudReader:
                 val = self.ocr.parse_int(text)
                 if val is not None:
                     combat_power = val
+                    if capture_self_context and combat_power > 0:
+                        self._last_prep_self_power = combat_power
 
             timer_crop = self._crop_field(frame, profile, "round_timer")
             if timer_crop is not None:

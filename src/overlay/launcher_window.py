@@ -204,6 +204,7 @@ class _VisionWorker(QThread):
                         self.lineup_tracker.reset()
                         self.opponent_tracker.reset()
                         self.engine.reset_match()
+                    self.pipeline.hud_reader.reset_match_context()
                     self.pipeline.ocr.clear_cache()
 
                 geom = self.tracker.get_window_geometry()
@@ -220,7 +221,12 @@ class _VisionWorker(QThread):
                     self._wake_event.clear()
                     continue
 
-                raw_vis = self.pipeline.process_frame(frame)
+                with self._state_lock:
+                    is_scouting = bool(self.opponent_tracker.scouting_opponent_id)
+                raw_vis = self.pipeline.process_frame(
+                    frame,
+                    capture_self_context=not is_scouting,
+                )
                 with self._state_lock:
                     self._last_frame = frame.copy()
                     self._last_result = raw_vis
@@ -336,6 +342,7 @@ class AssistantRuntime(QObject):
             self.lineup_tracker.reset()
             self.opponent_tracker.reset()
             self.engine.reset_match()
+        self.pipeline.hud_reader.reset_match_context()
         self.pipeline.ocr.clear_cache()
         self.logMessage.emit("已开启新对局记忆：清空已识别阵容、对手情报与锁定状态")
         if self._worker is not None:

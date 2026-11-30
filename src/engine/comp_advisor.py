@@ -46,6 +46,7 @@ class CompAdvisor:
                 race_counts,
                 hero_affinities=hero.comp_affinities if hero else {},
                 preferred_race=preferred_race,
+                tavern_tier=snapshot.tavern_tier,
             )
             if locked_comp_id and comp.id == locked_comp_id:
                 rec = rec.model_copy(update={"is_locked": True})
@@ -54,6 +55,7 @@ class CompAdvisor:
         scored.sort(
             key=lambda r: (
                 1 if (locked_comp_id and r.comp_id == locked_comp_id) else 0,
+                1 if (preferred_race is not None and r.race == preferred_race) else 0,
                 r.match_score,
             ),
             reverse=True,
@@ -67,11 +69,17 @@ class CompAdvisor:
         race_counts: Counter[Race],
         hero_affinities: Dict[str, float],
         preferred_race: Optional[Race] = None,
+        tavern_tier: int = 1,
     ) -> CompRecommendation:
         total_core_weight = sum(core.priority * core.min_count for core in comp.core_cards)
         matched_core_weight = 0.0
         owned_core: List[str] = []
         missing_core: List[str] = []
+        comp_listed_ids = (
+            {c.card_id for c in comp.core_cards}
+            | set(comp.transition_cards)
+            | set(comp.flex_cards)
+        )
 
         for core in comp.core_cards:
             card = self.repo.cards_by_id.get(core.card_id)
@@ -86,40 +94,83 @@ class CompAdvisor:
             else:
                 missing_core.append(label)
 
-        core_score = (matched_core_weight / total_core_weight * 65.0) if total_core_weight > 0 else 0.0
+        core_score = (matched_core_weight / total_core_weight * 60.0) if total_core_weight > 0 else 0.0
 
         transition_hits = sum(1 for cid in comp.transition_cards if owned_units.get(cid, 0) > 0)
         flex_hits = sum(1 for cid in comp.flex_cards if owned_units.get(cid, 0) > 0)
-        support_score = min(20.0, transition_hits * 7.0 + flex_hits * 5.0)
+        support_score = min(18.0, transition_hits * 7.0 + flex_hits * 5.0)
+
+        # Synergy-tag score for any owned card (across the 193-card catalog) matching this comp's theme.
+        comp_keywords: set[str] = set(comp.synergy_tags)
+        for core in comp.core_cards:
+            c_obj = self.repo.cards_by_id.get(core.card_id)
+            if c_obj is not None:
+                comp_keywords.update(c_obj.tags)
+        tag_hits = 0
+        for cid, count in owned_units.items():
+            if count <= 0 or cid in comp_listed_ids:
+                continue
+            card_obj = self.repo.cards_by_id.get(cid)
+            if card_obj is None:
+                continue
+            if comp.race != Race.NEUTRAL and card_obj.race not in (comp.race, Race.NEUTRAL):
+                continue
+            card_text = " ".join([*card_obj.tags, card_obj.mechanic_hint])
+            if any(kw and kw in card_text for kw in comp_keywords):
+                tag_hits += 1
+        tag_score = min(14.0, tag_hits * 4.0)
 
         race_units = race_counts.get(comp.race, 0)
-        race_score = min(28.0, race_units * 7.0)
+        race_score = min(18.0, race_units * 4.5)
 
-        raw_score = core_score + support_score + race_score
+        raw_score = core_score + support_score + tag_score + race_score
 
         non_neutral = {r: c for r, c in race_counts.items() if r != Race.NEUTRAL and c > 0}
         if non_neutral:
             dom_race, dom_units = max(non_neutral.items(), key=lambda kv: kv[1])
             if dom_units >= 3 and comp.race != Race.NEUTRAL:
                 if comp.race == dom_race:
-                    raw_score += 12.0
+                    raw_score += 6.0
                 elif race_units == 0:
                     raw_score *= 0.35
 
         affinity = hero_affinities.get(comp.id, 1.0)
+        has_signal = (
+            race_units > 0
+            or core_score > 0
+            or support_score > 0
+            or tag_score > 0
+            or preferred_race == comp.race
+            or affinity > 1.0
+        )
+        tier_readiness = 0.0
+        if has_signal:
+            effective_tier = max(1, tavern_tier)
+            gap = max(0, comp.power_spike_tier - effective_tier)
+            tier_bonus = max(0.0, 5.0 - gap * 1.5)
+            buyable_ratio = sum(
+                1
+                for core in comp.core_cards
+                if (cd := self.repo.cards_by_id.get(core.card_id)) is not None
+                and cd.tier <= effective_tier + 1
+            ) / max(1, len(comp.core_cards))
+            tier_readiness = tier_bonus + buyable_ratio * 3.0
+
+        raw_score += tier_readiness
+
         if raw_score < 5.0 and affinity > 1.0:
-            # Give hero-favored comps a visible baseline even on an empty turn-1 board.
-            raw_score = 18.0 * affinity
+            raw_score = 12.0 * affinity
         else:
             raw_score *= affinity
 
         if preferred_race is not None:
             if comp.race == preferred_race:
-                raw_score = max(raw_score, 22.0) * 1.45
+                if race_units > 0:
+                    raw_score += 4.0
             elif comp.race == Race.NEUTRAL:
-                raw_score *= 0.6
+                raw_score *= 0.75
             else:
-                raw_score *= 0.28
+                raw_score *= 0.35
 
         final_score = round(max(0.0, min(100.0, raw_score)), 1)
 

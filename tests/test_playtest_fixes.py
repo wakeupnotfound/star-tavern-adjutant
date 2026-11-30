@@ -207,3 +207,126 @@ def test_preferred_race_override_and_buy_recommendations_sidebar() -> None:
 def test_recalibrate_hotkey_changed_to_ctrl_alt_k() -> None:
     assert DEFAULT_HOTKEYS["force_recalibrate"] == "Ctrl+Alt+K"
     assert _to_pynput_combo(DEFAULT_HOTKEYS["force_recalibrate"]) == "<ctrl>+<alt>+k"
+
+
+def test_comp_match_percentages_are_differentiated_and_not_stuck_at_32() -> None:
+    repo = GameDataRepository()
+    engine = GameAdvisorEngine(repo)
+
+    # Empty T3 board with preferred_race=Terran: scores must be varied (NOT flat 32%).
+    empty_snap = BoardSnapshot(phase=GamePhase.TAVERN_PREP, tavern_tier=3, round_num=4)
+    st_empty = engine.evaluate(empty_snap, top_k=16, preferred_race=Race.TERRAN)
+    top_terran = [c for c in st_empty.top_comps if c.race == Race.TERRAN]
+    assert len(top_terran) >= 3
+    assert all(round(c.match_score) != 32 for c in top_terran) or len({round(c.match_score) for c in top_terran}) >= 2
+    assert len({c.match_score for c in top_terran}) >= 2
+
+    # Adding a Terran core/support card raises matching comp above baseline.
+    bio_base = next(c.match_score for c in top_terran if c.comp_id == "comp_terran_bio")
+    bio_snap = empty_snap.model_copy(
+        update={
+            "self_board": [
+                DetectedCard(card_id="terran_reaper_t1", slot_index=0),
+                DetectedCard(card_id="terran_reactor_t3", slot_index=1),
+            ],
+            "board_race_counts": {Race.TERRAN: 2},
+        }
+    )
+    st_bio = engine.evaluate(bio_snap, top_k=6, preferred_race=Race.TERRAN)
+    bio_after = next(c.match_score for c in st_bio.top_comps if c.comp_id == "comp_terran_bio")
+    assert bio_after > bio_base + 15.0
+    assert st_bio.top_comps[0].race == Race.TERRAN
+
+
+def test_combat_vs_detects_self_on_right_via_portrait_and_power_fallback() -> None:
+    from pathlib import Path
+    import cv2
+    import numpy as np
+    from src.core.platform import imread_unicode
+    from src.vision.pipeline import VisionPipeline
+
+    repo = GameDataRepository()
+    pipe = VisionPipeline(repo, enable_ocr=True, smooth_window=1)
+    assets_dir = Path(__file__).resolve().parents[1] / "docs" / "assets"
+    p161 = assets_dir / "微信图片_20261126143002_161_221.png"
+    p162 = assets_dir / "微信图片_20261126143002_162_221.png"
+    if p161.is_file() and p162.is_file():
+        f161 = imread_unicode(p161, cv2.IMREAD_COLOR)
+        f162 = imread_unicode(p162, cv2.IMREAD_COLOR)
+        assert f161 is not None and f162 is not None
+
+        # Step 1: Prep frame captures player's own portrait (purple hair).
+        pipe.process_frame(f161)
+
+        # Step 2: Move left portrait + power into the right VS slots (keeping upright digits) and vice versa.
+        from src.core.platform import normalized_to_pixel_rect, select_roi_profile
+
+        swapped = f162.copy()
+        h, w = swapped.shape[:2]
+        prof = select_roi_profile(repo.roi_bundle, w, h)
+        lp = normalized_to_pixel_rect(prof.hud_fields["combat_left_portrait"], w, h)
+        rp = normalized_to_pixel_rect(prof.hud_fields["combat_right_portrait"], w, h)
+        lw_r = normalized_to_pixel_rect(prof.hud_fields["combat_self_power"], w, h)
+        rw_r = normalized_to_pixel_rect(prof.hud_fields["combat_opp_power"], w, h)
+
+        swapped[lw_r.y : lw_r.y + lw_r.height, lw_r.x : lw_r.x + lw_r.width] = f162[
+            rw_r.y : rw_r.y + rw_r.height, rw_r.x : rw_r.x + rw_r.width
+        ]
+        swapped[rw_r.y : rw_r.y + rw_r.height, rw_r.x : rw_r.x + rw_r.width] = f162[
+            lw_r.y : lw_r.y + lw_r.height, lw_r.x : lw_r.x + lw_r.width
+        ]
+        swapped[lp.y : lp.y + lp.height, lp.x : lp.x + lp.width] = f162[
+            rp.y : rp.y + rp.height, rp.x : rp.x + rp.width
+        ]
+        swapped[rp.y : rp.y + rp.height, rp.x : rp.x + rp.width] = f162[
+            lp.y : lp.y + lp.height, lp.x : lp.x + lp.width
+        ]
+
+        res_swapped = pipe.process_frame(swapped)
+        assert res_swapped.phase == GamePhase.COMBAT
+        assert res_swapped.hud.combat_self_power == 600
+        assert res_swapped.hud.combat_opp_power == 300
+
+    # Test power-continuity fallback when portrait crop is unavailable / identical.
+    pipe.hud_reader.reset_match_context()
+    pipe.hud_reader._last_prep_self_power = 1100
+    assert pipe.hud_reader._combat_self_side is None
+
+    # Simulate portrait-less combat detection with self power matching right side (1100 vs 2400).
+    orig_crop = pipe.hud_reader._crop_field
+
+    class _FakeOcr:
+        available = True
+
+        def __init__(self, vals: dict[str, int]) -> None:
+            self.vals = vals
+
+        def read_single_line_raw(self, crop):
+            key = crop.tobytes().decode("utf-8", errors="ignore")
+            return str(self.vals[key]), 0.99
+
+        def parse_int(self, text: str):
+            return int(text)
+
+    fake_pipe = VisionPipeline(repo, enable_ocr=False, smooth_window=1)
+    fake_ocr = _FakeOcr({"L": 2400, "R": 1100})
+    fake_pipe.hud_reader.ocr = fake_ocr  # type: ignore[assignment]
+    fake_pipe.hud_reader._last_prep_self_power = 1100
+    fake_pipe.hud_reader._crop_field = lambda _f, _p, key: (  # type: ignore[method-assign]
+        np.frombuffer(b"L", dtype=np.uint8)
+        if key == "combat_self_power"
+        else np.frombuffer(b"R", dtype=np.uint8)
+        if key == "combat_opp_power"
+        else None
+    )
+    blank = np.zeros((720, 1280, 3), dtype=np.uint8)
+    hud_r1 = fake_pipe.hud_reader.read_hud(blank, GamePhase.COMBAT, enable_ocr=True)
+    assert hud_r1.combat_self_power == 1100
+    assert hud_r1.combat_opp_power == 2400
+    assert fake_pipe.hud_reader._combat_self_side == "right"
+
+    # Mid-combat tick where units die (left drops 2400->900, right drops 1100->800): keeps locked right side!
+    fake_ocr.vals = {"L": 900, "R": 800}
+    hud_r2 = fake_pipe.hud_reader.read_hud(blank, GamePhase.COMBAT, enable_ocr=True)
+    assert hud_r2.combat_self_power == 800
+    assert hud_r2.combat_opp_power == 900
